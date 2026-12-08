@@ -37,8 +37,12 @@ All devices sync automatically: on open, every 90 s while open, and about 2 s af
 - **Subjects:** requirements per subject, e.g. a lab report due before the next lab. Each one becomes a task with a deadline automatically.
 - **Scheduler:** places study blocks into free time using earliest deadline first. It respects your daily study cap, block length and breaks, and keeps sleep, getting ready, meals, wind-down and commute fixed. It adds an extra trip home when a gap between classes is long enough.
 - **Learning:** whenever you record a real duration (finishing a task, or tapping a commute or meal block and entering what it really took), a running average updates per category: commute, each meal, each requirement, each subject, each work type, and coursework vs personal. It fully applies after about 3 consistent observations, so a 30-minute commute that keeps taking 15 becomes 15 in all future plans. You can see and reset everything in Settings.
+- **Start / End:** every task has a timer. Ending it logs the time, and finishing a task teaches the estimator. A running task is shown in the calendar and stays put while you work.
+- **Pre-reports:** a requirement type due when a class starts, e.g. before each lab. You can start it a set number of days ahead or after the previous lab.
+- **Appearance:** Black, Graphite, Midnight or Light theme, plus an accent colour (presets or custom). It syncs to all devices.
+- **Desktop notifications:** "Start your SEP lab report", "Get ready to leave" (a set number of minutes before each trip to campus), "Time to leave", class starting, wind-down and a morning deadline summary. They work while the installed app is open or minimized. Turn them on per device in Settings. A study reminder has a "Start timer" button.
 - **Location (optional):** GPS mode times trips between Home and Campus, but iOS only allows this while the app is open. Check-in buttons ("Leaving now" / "Arrived") work everywhere. Saved places go only to your private repo.
 
 ## Limits
-- iPhone web apps can't track location or send reminders in the background.
+- Notifications need the app open (it can be minimized). iPhone web apps can't track location or send reminders in the background.
 - If the token expires, sync shows "Sync problem". Make a new token and reconnect in Settings.

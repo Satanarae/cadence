@@ -1,6 +1,6 @@
 // Offline cache for the app shell. Only same-origin files are cached;
 // requests to api.github.com (your private data) are never touched or stored here.
-const C = 'cadence-v1';
+const C = 'cadence-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -22,4 +22,15 @@ self.addEventListener('fetch', e => {
       .then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
   );
+});
+
+// Notification clicks: focus the app; "Start timer" starts the task's timer.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const task = e.notification.data && e.notification.data.task;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs[0];
+    if (c) { if (e.action === 'start' && task) c.postMessage({ type: 'start', task }); return c.focus(); }
+    return self.clients.openWindow('./');
+  }));
 });
