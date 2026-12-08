@@ -49,7 +49,7 @@ p{margin:6px 0}
 main{padding:18px clamp(12px,2vw,26px) calc(40px + env(safe-area-inset-bottom))}
 aside{border-left:1px solid var(--ln);background:var(--s1);padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
 @media(min-width:1001px){aside{position:sticky;top:58px;height:calc(100dvh - 58px);overflow:auto}}
-@media(max-width:640px){.wrap{min-height:0}}
+@media(max-width:640px){.wrap{min-height:0}.gsc{height:auto;max-height:calc(100dvh - 250px);min-height:360px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
 @media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--ln)}}
 .wrap.full{grid-template-columns:minmax(0,1fr)}.wrap.full aside{display:none}
 
@@ -433,9 +433,13 @@ function renderTop(){
 function render(){
   renderTop();
   const full=UI.tab==='tasks'||UI.tab==='prefs';$('.wrap').classList.toggle('full',full);
-  const m=$('#main'),cal=UI.tab==='calendar'&&UI.view!=='month';
+  const m=$('#main'),grid=UI.tab==='calendar'&&UI.view!=='month',mob=innerWidth<=640,cal=grid&&!mob;
+  const g0=$('.gsc'),keep=g0&&mob&&UI.lastView===UI.view+UI.tab+'m'?g0.scrollTop:null;
+  if(grid&&mob)VS.px=0.9;
   m.classList.toggle('calmode',cal);m.style.height=cal?Math.max(420,innerHeight-m.offsetTop)+'px':'';
   m.innerHTML=(VIEWS[UI.tab]||VIEWS.calendar)();
+  if(grid&&mob){const g=$('.gsc');if(g)g.scrollTop=keep!=null?keep:Math.max(0,(Math.min(Math.max(nowMin(),VS.lo),VS.hi)-60-VS.lo)*VS.px)}
+  UI.lastView=UI.view+UI.tab+(mob?'m':'');
   if(cal){const g=$('.gsc');if(g&&g.clientHeight>50){const px=g.clientHeight/(VS.hi-VS.lo);if(Math.abs(px-VS.px)>.004){VS.px=px;m.innerHTML=VIEWS.calendar()}}}
   if(!full)$('#side').innerHTML=viewSide();
 }
@@ -456,7 +460,7 @@ function colHtml(d){
   const{lo,hi,px}=VS,y=m=>(m-lo)*px;
   let h=F.sleep.map(s=>{const a=Math.max(s.s,lo),e=Math.min(s.e,hi);return e-a>=10?`<div class="slp" style="top:${y(a)}px;height:${(e-a)*px}px">${e-a>=25?'Sleep':''}</div>`:''}).join('');
   h+=bl.map((b,i)=>{if(b.e<=lo||b.s>=hi)return'';const s=Math.max(b.s,lo),e=Math.min(b.e,hi),w=100/b.n;
-    const ht=Math.max(10,(e-s)*px-2),tiny=ht<27,mid=!tiny&&ht<46;
+    const ht=Math.max(10,(e-s)*px-2),tiny=ht<31,mid=!tiny&&ht<46;
     return`<button class="blk b-${b.t}${b.clash?' b-clash':''}${b.task&&b.task.done?' b-done':''}${b.run?' b-run':''}${tiny?' tiny':''}${mid?' mid':''}" data-act="blk" data-k="${k}" data-i="${i}" title="${esc(blkTitle(b))}" style="top:${y(s)}px;height:${ht}px;left:calc(${b.lane*w}% + 2px);width:calc(${w}% - 4px)${tiny?';line-height:'+(ht-2)+'px':''}">${tiny?esc(blkTitle(b)):blkLabel(b)}</button>`}).join('');
   for(const t of dueOn(k)){const m=dm(t.due);if(m>=lo&&m<=hi&&!t.done)h+=`<div class="dl" style="top:${y(m)}px"><span>${esc(t.title)}</span></div>`}
   if(today&&nowMin()>=lo&&nowMin()<=hi)h+=`<div class="now" style="top:${y(nowMin())}px"></div>`;
