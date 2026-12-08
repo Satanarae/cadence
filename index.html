@@ -42,14 +42,15 @@ p{margin:6px 0}
 .sync.ok i{background:var(--acc)}.sync.err i{background:var(--due)}.sync.busy i{background:var(--acc2);animation:pulse 1s infinite}
 .trip{font-size:12.5px;padding:6px 11px;border-radius:99px;border:1px solid var(--ln2);white-space:nowrap}
 .trip.on{border-color:var(--acc);color:var(--acc2);background:var(--accbg)}
-@media(max-width:640px){.sync b{display:none}.top{flex-wrap:wrap;gap:6px 8px}.brand{flex:1}#nav{order:3;flex-basis:100%}#nav a{padding:7px 10px}}
+#nav .sm{display:none}
+@media(max-width:640px){.sync b{display:none}.top{flex-wrap:wrap;gap:6px 8px}.brand{flex:1}#nav{order:3;flex-basis:100%;justify-content:space-between}#nav a{padding:7px 9px;font-size:14px}#nav .lg{display:none}#nav .sm{display:inline}}
 @media(min-width:641px) and (max-width:900px){.brand span{display:none}}
 
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 352px;min-height:calc(100dvh - 58px)}
 main{padding:18px clamp(12px,2vw,26px) calc(40px + env(safe-area-inset-bottom))}
 aside{border-left:1px solid var(--ln);background:var(--s1);padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
 @media(min-width:1001px){aside{position:sticky;top:58px;height:calc(100dvh - 58px);overflow:auto}}
-@media(max-width:640px){.wrap{min-height:0}.gsc{height:auto;max-height:calc(100dvh - 250px);min-height:360px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
+@media(max-width:640px){.wrap{min-height:0}}
 @media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--ln)}}
 .wrap.full{grid-template-columns:minmax(0,1fr)}.wrap.full aside{display:none}
 
@@ -75,6 +76,8 @@ label.f{display:grid;gap:5px;font-size:13px;color:var(--mute)}
 .ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--ln)}
 .row:last-child{border-bottom:0}
+.row.rq{grid-template-columns:minmax(0,1fr) auto;padding-inline:0}
+.row.rq .pill{margin-right:6px}
 @media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) auto}.row>.tm2{grid-column:1/-1}}
 .tm2{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;white-space:nowrap}
 .chk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;cursor:pointer}
@@ -104,6 +107,13 @@ main.calmode{display:flex;flex-direction:column;overflow:hidden;padding-bottom:1
 main.calmode .cal{flex:1;display:flex;flex-direction:column;min-height:0}
 main.calmode .gsc{flex:1;min-height:0;height:auto}
 main.calmode .legend{margin-top:8px}
+@media(max-width:640px){
+  main .cal{overflow:visible}
+  main .gsc{height:auto;overflow:visible}
+  main .cal.wk{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  main .cal.wk>.crow,main .cal.wk>.gsc{min-width:740px}
+  main .cal.wk .gsc{overflow:visible}
+}
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
 .tc.running{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .runbox{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -421,9 +431,9 @@ const dueOn=k=>(DUE[k]||[]).filter(t=>!t.skipped);
 
 /* ============ rendering ============ */
 const VS={lo:420,hi:1410,px:0.62};
-const TABS=[['calendar','Calendar'],['timetable','Monthly plan'],['subjects','Subjects'],['tasks','Tasks'],['prefs','Settings']];
+const TABS=[['calendar','Calendar'],['timetable','Monthly plan','Plan'],['subjects','Subjects'],['tasks','Tasks'],['prefs','Settings']];
 function renderTop(){
-  $('#nav').innerHTML=TABS.map(([k,n])=>`<a href="#${k}" class="${UI.tab===k?'on':''}">${n}</a>`).join('');
+  $('#nav').innerHTML=TABS.map(([k,n,sh])=>`<a href="#${k}" class="${UI.tab===k?'on':''}">${sh?`<span class="lg">${n}</span><span class="sm">${sh}</span>`:n}</a>`).join('');
   const s=$('#sync');s.className='sync '+(SY.state==='ok'?'ok':SY.state==='err'?'err':SY.state==='busy'?'busy':'');
   s.querySelector('b').textContent=SY.state==='ok'?'Synced '+fmtT(dm(new Date(SY.last))):SY.state==='busy'?'Syncing…':SY.state==='err'?'Sync problem':'This device only';
   s.title=SY.err||'Sync status';
@@ -434,12 +444,16 @@ function render(){
   renderTop();
   const full=UI.tab==='tasks'||UI.tab==='prefs';$('.wrap').classList.toggle('full',full);
   const m=$('#main'),grid=UI.tab==='calendar'&&UI.view!=='month',mob=innerWidth<=640,cal=grid&&!mob;
-  const g0=$('.gsc'),keep=g0&&mob&&UI.lastView===UI.view+UI.tab+'m'?g0.scrollTop:null;
+  const same=UI.lastView===UI.view+UI.tab+(mob?'m':'')+(grid?+UI.anchor:'');
   if(grid&&mob)VS.px=0.9;
   m.classList.toggle('calmode',cal);m.style.height=cal?Math.max(420,innerHeight-m.offsetTop)+'px':'';
   m.innerHTML=(VIEWS[UI.tab]||VIEWS.calendar)();
-  if(grid&&mob){const g=$('.gsc');if(g)g.scrollTop=keep!=null?keep:Math.max(0,(Math.min(Math.max(nowMin(),VS.lo),VS.hi)-60-VS.lo)*VS.px)}
-  UI.lastView=UI.view+UI.tab+(mob?'m':'');
+  const th=$('.top').offsetHeight;document.documentElement.style.setProperty('--toph',th+'px');
+  if(!same)UI.scrolled=false;
+  if(grid&&mob&&!UI.scrolled&&$('#modal').hidden){const g=$('.gsc');if(g){const today=UI.view==='day'?+sod(UI.anchor)===+sod(new Date()):true;
+    const m0=today?Math.min(Math.max(nowMin()-60,VS.lo),VS.hi):VS.lo,want=Math.max(0,Math.round(g.getBoundingClientRect().top+scrollY-th-90+(m0-VS.lo)*VS.px));
+    window.scrollTo(0,want);UI.scrolled=Math.abs(scrollY-want)<6}}
+  UI.lastView=UI.view+UI.tab+(mob?'m':'')+(grid?+UI.anchor:'');
   if(cal){const g=$('.gsc');if(g&&g.clientHeight>50){const px=g.clientHeight/(VS.hi-VS.lo);if(Math.abs(px-VS.px)>.004){VS.px=px;m.innerHTML=VIEWS.calendar()}}}
   if(!full)$('#side').innerHTML=viewSide();
 }
@@ -483,11 +497,11 @@ VIEWS.calendar=()=>{
   {let lo=1440,hi=0;for(const d of days){const F=dayFixed(d),P=PLAN.get(dkey(d));lo=Math.min(lo,F.wake);hi=Math.max(hi,F.sleep.length>1?F.sleep[1].s:1440);for(const b of[...F.B,...(P?P.study:[])]){lo=Math.min(lo,b.s);hi=Math.max(hi,b.e)}}
    VS.lo=Math.max(0,Math.floor(lo/60)*60);VS.hi=Math.min(1440,Math.max(VS.lo+360,Math.ceil(hi/60)*60))}
   const notes=[];for(const d of days){const F=dayFixed(d);if(F.early)notes.push(`<span class="pill w">${DAYS[dow(d)]}: early start, wake ${fmtT(F.wake)}</span>`);if(F.late)notes.push(`<span class="pill w">${DAYS[dow(d)]}: runs into wind-down</span>`)}
-  const head=`<div class="crow" style="--n:${n}"><div></div>${days.map(d=>`<div class="dh${+d===t0?' today':''}" data-act="goday" data-k="${dkey(d)}">${DAYS[dow(d)]}<b>${d.getDate()}</b></div>`).join('')}</div>`;
+  const head=`<div class="crow dh-row" style="--n:${n}"><div></div>${days.map(d=>`<div class="dh${+d===t0?' today':''}" data-act="goday" data-k="${dkey(d)}">${DAYS[dow(d)]}<b>${d.getDate()}</b></div>`).join('')}</div>`;
   const dues=`<div class="crow dues" style="--n:${n}"><div class="lbl">Due</div>${days.map(d=>`<div>${dueOn(dkey(d)).map(t=>`<button class="dchip${t.done?' done':''}" data-act="task" data-id="${esc(t.id)}">${fmtT(dm(t.due))} ${esc(t.title)}${t.subject?' · '+esc(t.subject):''}</button>`).join('')}</div>`).join('')}</div>`;
   const step=VS.px*60<30?2:1,hrs=[];for(let m=Math.ceil(VS.lo/60)*60+60;m<VS.hi;m+=60*step)hrs.push(`<span style="top:${(m-VS.lo)*VS.px}px">${pad(m/60)}:00</span>`);
   return calBar()+weekStats(days)+(notes.length?`<div class="notes">${notes.join('')}</div>`:'')+
-    `<div class="cal">${head}${dues}<div class="gsc"><div class="crow" style="--n:${n};height:${(VS.hi-VS.lo)*VS.px}px"><div class="hrs">${hrs.join('')}</div>${days.map(colHtml).join('')}</div></div></div>`+
+    `<div class="cal${n>1?' wk':''}">${head}${dues}<div class="gsc"><div class="crow" style="--n:${n};height:${(VS.hi-VS.lo)*VS.px}px"><div class="hrs">${hrs.join('')}</div>${days.map(colHtml).join('')}</div></div></div>`+
     `<div class="legend"><span><i style="background:var(--cls);border-left:3px solid var(--acc)"></i>Class</span><span><i style="background:var(--acc)"></i>Study (auto)</span><span><i style="background:var(--pt)"></i>Personal</span><span><i style="border:1px dashed var(--ln2)"></i>Commute</span><span><i style="background:var(--s3)"></i>Meals &amp; routine</span><span><i style="background:var(--due)"></i>Deadline</span><span class="dimt">Tap a block to start it or adjust it.</span></div>`;
 };
 function monthView(){const a=UI.anchor,f=new Date(a.getFullYear(),a.getMonth(),1),st=monday(f),t0=+sod(new Date());
@@ -549,7 +563,7 @@ function reqDesc(r){if(r.rec==='before')return`Before each ${(TYPES[r.classType]
 VIEWS.subjects=()=>`<div class="pg"><div class="ph"><div><h1>Subjects &amp; requirements</h1><p class="muted small">What each course expects from you. Recurring work, like a report after every lab, becomes tasks with deadlines on its own, and Cadence schedules time for it.</p></div></div>${subjects().map(s=>{
   const cls=items('class').filter(c=>c.subject===s),rq=items('req').filter(r=>r.subject===s),f=L().f['subj:'+s];
   return`<div class="card"><div class="ph"><div><h2>${esc(s)}</h2><div class="small muted">${cls.map(c=>`${TYPES[c.type]||c.type} ${DAYS[c.day]} ${esc(c.start)}${c.parity!=='all'?' ('+c.parity+')':''}`).join(' · ')||'No classes'}${f?` · your work here takes ${Math.round(f.f*100)}% of the estimate`:''}</div></div><div class="acts" style="margin:0"><button class="btn sm" data-act="newtask" data-s="${esc(s)}">+ Deadline</button>${cls.some(c=>c.type==='L')&&!rq.some(r=>r.rec==='before')?`<button class="btn sm" data-act="addpre" data-s="${esc(s)}">+ Pre-report</button>`:''}<button class="btn sm p" data-act="addreq" data-s="${esc(s)}">+ Requirement</button></div></div>
-  ${rq.length?rq.map(r=>`<div class="row" style="padding-inline:0"><span><span class="pill">${RTYPES[r.type]||'Other'}</span></span><div><b>${esc(r.title)}</b><div class="small muted">${reqDesc(r)} · est. ${fmtDur(r.est)}</div></div><button class="btn sm g" data-act="editreq" data-id="${r.id}">Edit</button></div>`).join(''):`<p class="small dimt" style="margin-top:10px">No requirements yet.</p>`}</div>`}).join('')||'<div class="card muted">Add classes in Monthly plan first.</div>'}</div>`;
+  ${rq.length?rq.map(r=>`<div class="row rq"><div><span class="pill">${RTYPES[r.type]||'Other'}</span> <b>${esc(r.title)}</b><div class="small muted">${reqDesc(r)} · est. ${fmtDur(r.est)}</div></div><button class="btn sm g" data-act="editreq" data-id="${r.id}">Edit</button></div>`).join(''):`<p class="small dimt" style="margin-top:10px">No requirements yet.</p>`}</div>`}).join('')||'<div class="card muted">Add classes in Monthly plan first.</div>'}</div>`;
 VIEWS.tasks=()=>{
   const f=UI.tfilter,now=new Date();
   let l=TASKS.filter(t=>!t.skipped);
@@ -592,7 +606,7 @@ function syncForm(p){return`<div class="fg"><label class="f">GitHub username<inp
 /* ============ modals ============ */
 let MLOCK=false;
 function openModal(html,wide){const s=$('#sheet');s.className='sheet'+(wide?' wide':'');s.innerHTML=html;$('#modal').hidden=false;setTimeout(()=>{const x=s.querySelector('[autofocus]');x&&x.focus()},40)}
-function closeModal(){if(MLOCK)return;$('#modal').hidden=true;$('#sheet').innerHTML='';setTimeout(maybePrompt,50)}
+function closeModal(){if(MLOCK)return;$('#modal').hidden=true;$('#sheet').innerHTML='';if(!UI.scrolled&&UI.tab==='calendar')render();setTimeout(maybePrompt,50)}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
 const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
