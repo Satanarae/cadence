@@ -1,6 +1,6 @@
 // Offline cache for the app shell. Only same-origin files are cached;
 // requests to api.github.com (your private data) are never touched or stored here.
-const C = 'cadence-v7';
+const C = 'cadence-v8';
 const SHELL = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   ...['core', 'sync', 'model', 'views', 'modals', 'geo', 'actions', 'subjects', 'notify', 'app'].map(n => 'js/' + n + '.js')];
 

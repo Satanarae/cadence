@@ -14,7 +14,7 @@ function renderTop(){
 }
 function render(){
   renderTop();
-  const full=UI.tab==='tasks'||UI.tab==='prefs';$('.wrap').classList.toggle('full',full);
+  const full=UI.tab==='tasks'||UI.tab==='prefs';$('.wrap').classList.toggle('full',full);$('.wrap').classList.toggle('notcal',UI.tab!=='calendar');
   const m=$('#main'),grid=UI.tab==='calendar'&&UI.view!=='month',mob=innerWidth<=640,cal=grid&&!mob;
   const same=UI.lastView===UI.view+UI.tab+(mob?'m':'')+(grid?+UI.anchor:'');
   if(grid&&mob)VS.px=0.9;

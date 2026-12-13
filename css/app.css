@@ -205,3 +205,20 @@ main.calmode .legend{margin-top:8px}
 /* day chips in the requirement dialog */
 .daychip.on{border-color:var(--acc);background:var(--accbg);color:var(--acc2)}
 @media(max-width:520px){.tbl .hm{display:none}}
+/* materials */
+.mlist{border:1px solid var(--ln);border-radius:11px;overflow:hidden}
+.mrow2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--ln)}
+.mrow2:last-child{border-bottom:0}
+.mrow2:hover{background:var(--s2)}
+.mtx{display:flex;flex-direction:column;min-width:0}
+.mtx>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt{font-size:10px;font-weight:700;letter-spacing:.02em;min-width:40px;text-align:center;padding:4px 6px;border-radius:6px;background:var(--accbg);color:var(--acc2)}
+.mt-link{background:var(--s3);color:var(--mute)}
+#msrch{margin-top:10px}
+/* grade parts */
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px}
+.part{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--ln);border-radius:11px;background:var(--s2)}
+.part b{font-size:22px;font-weight:650;color:var(--acc2);line-height:1.15}
+@media(max-width:520px){.mrow2{grid-template-columns:auto minmax(0,1fr);}.mrow2 .mside{grid-column:1/-1;justify-content:flex-end}}
+a.btn{text-decoration:none;color:inherit}a.btn.p{color:var(--on)}
+@media(max-width:1000px){.wrap.notcal aside{display:none}}

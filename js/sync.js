@@ -1,7 +1,8 @@
 /* Cadence · sync.js · Sync with your private GitHub data repo (your own token; nothing else is contacted).
    Repo layout:
      data.json                 timetable, tasks, requirements, settings, learned times
-     subjects/<subject>.json   that subject's uploaded lists and test/grade records (one readable file per subject) */
+     subjects/<subject>.json   that subject's materials (files, links) and tests/grades (one readable file per subject)
+     subjects/<subject>/files/ the files you upload (PDFs, slides…), stored as-is */
 'use strict';
 let CFG=lsGet(LSC);
 const SY={state:CFG?.token?'busy':'local',dirty:false,busy:false,timer:null,last:0,err:'',first:false,files:{}};
@@ -22,10 +23,12 @@ function mergeItems(a,b){const out={},cut=Date.now()-60*864e5;for(const id of ne
 const sameSet=(a,b)=>{const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>b[k]&&b[k].u===a[k].u)};
 function markDirty(){SY.dirty=true;if(!CFG?.token)return;const now=Date.now();if(!SY.since)SY.since=now;clearTimeout(SY.timer);SY.timer=setTimeout(syncNow,now-SY.since>8000?0:2000)}
 /* A human-readable digest written next to the items, so a subject file makes sense when opened on GitHub. The app only reads "items". */
-function digest(items){const v=Object.values(items).filter(x=>!x.del),lists={},grades=[];
-  for(const m of v.filter(x=>x.kind==='mat').sort((a,b)=>(a.ord||0)-(b.ord||0)))(lists[m.list||'List']=lists[m.list||'List']||[]).push((m.done?'[x] ':'[ ] ')+(m.date?m.date+' · ':'')+m.title);
-  for(const g of v.filter(x=>x.kind==='grade').sort((a,b)=>String(a.date).localeCompare(String(b.date))))grades.push(`${g.date||'?'} · ${g.title} (${g.type||'test'})`+(g.score!==''&&g.score!=null?` · ${g.score}/${g.max}`:''));
-  return{lists,grades}}
+function digest(items){const v=Object.values(items).filter(x=>!x.del),materials={},grades={};
+  for(const m of v.filter(x=>x.kind==='mat').sort((a,b)=>(a.ord||0)-(b.ord||0))){const f=m.list||'Materials';
+    (materials[f]=materials[f]||[]).push(m.mtype==='file'?`[file] ${m.title} → ${m.path}`:m.mtype==='link'?`[link] ${m.title} → ${m.link}`:(m.done?'[x] ':'[ ] ')+(m.date?m.date+' · ':'')+m.title)}
+  for(const g of v.filter(x=>x.kind==='grade').sort((a,b)=>String(a.date).localeCompare(String(b.date)))){const p=TYPES[g.part]||'Other';
+    (grades[p]=grades[p]||[]).push(`${g.date||'?'} · ${g.title} (${g.type||'test'})`+(g.score!==''&&g.score!=null?` · ${g.score}/${g.max}`:''))}
+  return{materials,grades}}
 async function syncNow(){
   if(!CFG?.token)return;if(SY.busy){SY.dirty=true;return}
   SY.busy=true;SY.since=0;setSync('busy');
@@ -63,6 +66,21 @@ async function syncNow(){
   }catch(e){SY.err=String(e.message||e);setSync('err')}
   finally{SY.busy=false;const wasFirst=!SY.first;SY.first=true;if(wasFirst)maybePrompt();if(SY.dirty){clearTimeout(SY.timer);SY.timer=setTimeout(syncNow,3000)}}
 }
+/* ---- files (PDFs etc.) live in the data repo next to the subject file ---- */
+async function readB64(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(file)})}
+async function putFile(path,file){const content=await readB64(file);
+  for(let i=0;i<20;i++){const p=i?path.replace(/(\.[^./]+)?$/,m=>'-'+(i+1)+m):path;
+    const r=await ghReq(p,'PUT',{message:'Cadence · add '+p.split('/').pop(),content});
+    if(r.ok){const j=await r.json().catch(()=>null);return{path:p,sha:j?.content?.sha||''}}
+    if(r.status===422||r.status===409)continue;throw new Error(r.status===413?'File too large for GitHub.':ghError(r.status))}
+  throw new Error('Could not find a free file name.')}
+async function delFile(path){const g=await ghReq(path,'GET');if(g.status===404)return;if(!g.ok)throw new Error(ghError(g.status));
+  const j=await g.json();const r=await ghReq(path,'DELETE',{message:'Cadence · remove '+path.split('/').pop(),sha:j.sha});if(!r.ok&&r.status!==404)throw new Error(ghError(r.status))}
+async function getFileBlob(path,mime,sha){
+  const key='https://cadence.local/'+path+'?v='+(sha||'');let c=null;try{c=await caches.open('cadence-files');const hit=await c.match(key);if(hit)return await hit.blob()}catch(e){}
+  const url='https://api.github.com/repos/'+encodeURIComponent(CFG.owner)+'/'+encodeURIComponent(CFG.repo)+'/contents/'+path.split('/').map(encodeURIComponent).join('/');
+  const r=await fetch(url,{cache:'no-store',headers:{Authorization:'Bearer '+CFG.token,Accept:'application/vnd.github.raw'}});if(!r.ok)throw new Error(ghError(r.status));
+  const blob=new Blob([await r.arrayBuffer()],{type:mime||'application/octet-stream'});try{if(c)await c.put(key,new Response(blob))}catch(e){}return blob}
 function setSync(s){SY.state=s;renderTop()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();refresh()}});
 setInterval(()=>{if(document.visibilityState==='visible'&&CFG?.token&&!SY.busy)syncNow()},90000);

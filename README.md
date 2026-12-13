@@ -51,13 +51,14 @@ All devices sync automatically: on open, every 90 s while open, and about 2 s af
 
 ## Data repo layout (`cadence-data`, private)
 ```
-data.json                      timetable, tasks, requirements, settings, learned times
+data.json                        timetable, tasks, requirements, settings, learned times
 subjects/
-  mathematical-analysis-2.json   that subject's uploaded lists and tests/grades
-  python.json
+  electronics-2.json             that subject's materials (files, links) and tests/grades by part
+  electronics-2/files/…          PDFs, slides and other files you uploaded for it
+  general.json, general/files/   links and files not tied to one subject (USOS, e-portal…)
   …
 ```
-Subject files are created automatically the first time you add a list or a test to a subject. Each has a `readable` section, a plain list of items and grades you can skim on GitHub, plus the `items` the app syncs. Edit things in the app, not on GitHub.
+Subject files are created automatically the first time you add something to a subject. Each has a `readable` section, a plain list of materials and grades you can skim on GitHub, plus the `items` the app syncs. Add and remove things in the app, not on GitHub, so the two stay in step.
 
 ## How it works
 - **Monthly plan:** your weekly timetable with odd/even weeks (parzyste/nieparzyste), semester dates and breaks. You're asked to review it at the start of each month, with a "weekly check" every Monday for cancellations and new deadlines.
@@ -66,8 +67,8 @@ Subject files are created automatically the first time you add a list or a test 
 - **Per-subject predictions:** time estimates for coursework are learned separately per requirement and per subject, so a slow subject never inflates the others. Each subject page shows your estimate, the current prediction, your real average and recent sessions.
 - **Preferences:** give any requirement preferred days and a time of day, e.g. Analysis exercise prep on Wednesday evenings. They can be soft, with other days as a fallback, or "only on these days". Cadence also notices when you habitually work on something on the same weekday and offers to set it.
 - **Going home between classes:** gaps long enough for a round trip get a "Go home?" button in the calendar, for that day or every week. Gaps with at least the time set in Settings → Scheduling at home are planned as trips home automatically.
-- **Tests & grades:** per subject, track tests, colloquia and exams with date, score, maximum and weight. Upcoming ones are marked on the calendar and get prep time scheduled. The subject shows a weighted average, and the weekly check asks for missing results.
-- **Lists:** upload a CSV/TSV/TXT/JSON file or paste a list (labs, exercise sheets, exam topics) per subject. Dates are recognised (`2026-10-14`, `14.10`), and items can be ticked off. When an item's date matches a lab, the report or pre-report for it shows the topic.
+- **Tests & grades by part:** each test or grade belongs to a part of the course (Lecture, Class, Lab or Other) with its own weighted average, plus an overall one. Upcoming tests are marked on the calendar and get prep time scheduled, and the weekly check asks for missing results.
+- **Materials:** one place per subject for files (PDFs, slides, documents, up to 25 MB each) and web pages, sorted into folders like Lectures, Labs or Course pages. Files are stored in your private data repo, open in the app on every device and stay cached for offline use. A General section holds links and files that aren't tied to a subject, and the search box on Subjects finds anything across all of them.
 - **Focus mode:** while a task timer runs, every other desktop reminder is muted. You get a single "planned block finished" nudge for the task you're on.
 - **Learning:** whenever you record a real duration (finishing a task, or tapping a commute or meal block and entering what it really took), a running average updates per category: commute, each meal, each requirement, each subject, each work type, and coursework vs personal. It fully applies after about 3 consistent observations, so a 30-minute commute that keeps taking 15 becomes 15 in all future plans. You can see and reset everything in Settings.
 - **Start / End:** every task has a timer. Ending it logs the time, and finishing a task teaches the estimator. A running task is shown in the calendar and stays put while you work.
