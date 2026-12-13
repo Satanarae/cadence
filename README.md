@@ -2,15 +2,15 @@
 
 A private study planner: timetable, deadlines, and an automatic schedule that includes commute, meals, sleep and your own tasks. It learns how long things really take you.
 
-- **No AI and no servers.** All logic is plain JavaScript in `index.html`, running on your device.
-- **Your data** lives in your own *private* GitHub repo as one `data.json` file. This repo holds only the app code and contains no personal data.
+- **No AI and no servers.** All logic is plain JavaScript (see *Code layout*), running on your device.
+- **Your data** lives in your own *private* GitHub repo (see *Data repo layout*). This repo holds only the app code and contains no personal data.
 - **Network traffic:** the app talks only to `api.github.com`, with your own token. It loads no fonts, analytics or CDNs.
 
 ## Setup (about 10 minutes, free GitHub plan)
 
 ### 1. App repo (public, code only)
 1. On GitHub, create a new **public** repo, e.g. `cadence`.
-2. Upload everything in this folder: `index.html`, `sw.js`, `manifest.webmanifest`, the icons and this README.
+2. Upload everything in this folder, keeping the `css/` and `js/` folders: drag the whole folder's contents into GitHub's *Add file → Upload files* page.
 3. Go to **Settings → Pages**. Under *Build and deployment*, choose **Deploy from a branch** → `main` / `(root)` → Save.
 4. After a minute the app is live at `https://<your-username>.github.io/cadence/`.
 
@@ -32,10 +32,43 @@ This token can only read and write that one private repo.
 
 All devices sync automatically: on open, every 90 s while open, and about 2 s after any change. Every sync is a commit in `cadence-data`, so the repo history is also your backup.
 
+## Code layout
+| File | What it does |
+|---|---|
+| `index.html` | Page skeleton; loads the files below in order |
+| `css/app.css` | All styling, themes and phone layout |
+| `js/core.js` | Helpers, constants, themes, local state |
+| `js/sync.js` | GitHub sync (`data.json` + `subjects/*.json`) |
+| `js/model.js` | Learned time estimates, habits, calendar model, scheduler |
+| `js/views.js` | Calendar, task list, Plan / Tasks / Settings pages |
+| `js/modals.js` | Dialogs, weekly/monthly check, first-run setup |
+| `js/geo.js` | Optional GPS commute timing |
+| `js/actions.js` | Buttons, timers, routing |
+| `js/subjects.js` | Subject pages: predictions, tests & grades, uploaded lists |
+| `js/notify.js` | Desktop reminders and focus mode |
+| `js/app.js` | Start-up |
+| `sw.js` | Offline cache of the app files (never your data) |
+
+## Data repo layout (`cadence-data`, private)
+```
+data.json                      timetable, tasks, requirements, settings, learned times
+subjects/
+  mathematical-analysis-2.json   that subject's uploaded lists and tests/grades
+  python.json
+  …
+```
+Subject files are created automatically the first time you add a list or a test to a subject. Each has a `readable` section, a plain list of items and grades you can skim on GitHub, plus the `items` the app syncs. Edit things in the app, not on GitHub.
+
 ## How it works
 - **Monthly plan:** your weekly timetable with odd/even weeks (parzyste/nieparzyste), semester dates and breaks. You're asked to review it at the start of each month, with a "weekly check" every Monday for cancellations and new deadlines.
 - **Subjects:** requirements per subject, e.g. a lab report due before the next lab. Each one becomes a task with a deadline automatically.
 - **Scheduler:** places study blocks into free time using earliest deadline first. It respects your daily study cap, block length and breaks, and keeps sleep, getting ready, meals, wind-down and commute fixed. It adds an extra trip home when a gap between classes is long enough.
+- **Per-subject predictions:** time estimates for coursework are learned separately per requirement and per subject, so a slow subject never inflates the others. Each subject page shows your estimate, the current prediction, your real average and recent sessions.
+- **Preferences:** give any requirement preferred days and a time of day, e.g. Analysis exercise prep on Wednesday evenings. They can be soft, with other days as a fallback, or "only on these days". Cadence also notices when you habitually work on something on the same weekday and offers to set it.
+- **Going home between classes:** gaps long enough for a round trip get a "Go home?" button in the calendar, for that day or every week. Gaps with at least the time set in Settings → Scheduling at home are planned as trips home automatically.
+- **Tests & grades:** per subject, track tests, colloquia and exams with date, score, maximum and weight. Upcoming ones are marked on the calendar and get prep time scheduled. The subject shows a weighted average, and the weekly check asks for missing results.
+- **Lists:** upload a CSV/TSV/TXT/JSON file or paste a list (labs, exercise sheets, exam topics) per subject. Dates are recognised (`2026-10-14`, `14.10`), and items can be ticked off. When an item's date matches a lab, the report or pre-report for it shows the topic.
+- **Focus mode:** while a task timer runs, every other desktop reminder is muted. You get a single "planned block finished" nudge for the task you're on.
 - **Learning:** whenever you record a real duration (finishing a task, or tapping a commute or meal block and entering what it really took), a running average updates per category: commute, each meal, each requirement, each subject, each work type, and coursework vs personal. It fully applies after about 3 consistent observations, so a 30-minute commute that keeps taking 15 becomes 15 in all future plans. You can see and reset everything in Settings.
 - **Start / End:** every task has a timer. Ending it logs the time, and finishing a task teaches the estimator. A running task is shown in the calendar and stays put while you work.
 - **Pre-reports:** a requirement type due when a class starts, e.g. before each lab. You can start it a set number of days ahead or after the previous lab.

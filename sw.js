@@ -1,7 +1,8 @@
 // Offline cache for the app shell. Only same-origin files are cached;
 // requests to api.github.com (your private data) are never touched or stored here.
-const C = 'cadence-v5';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const C = 'cadence-v7';
+const SHELL = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  ...['core', 'sync', 'model', 'views', 'modals', 'geo', 'actions', 'subjects', 'notify', 'app'].map(n => 'js/' + n + '.js')];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)));
