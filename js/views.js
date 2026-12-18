@@ -2,7 +2,7 @@
 'use strict';
 /* ============ rendering ============ */
 const VS={lo:420,hi:1410,px:0.62};
-const TABS=[['calendar','Calendar'],['timetable','Monthly plan','Plan'],['subjects','Subjects'],['tasks','Tasks'],['prefs','Settings']];
+const TABS=[['calendar','Calendar'],['timetable','Monthly plan','Plan'],['subjects','Subjects'],['tasks','Tasks'],['insights','Insights','Stats'],['prefs','Settings']];
 function renderTop(){
   $('#nav').innerHTML=TABS.map(([k,n,sh])=>`<a href="#${k}" class="${UI.tab===k?'on':''}">${sh?`<span class="lg">${n}</span><span class="sm">${sh}</span>`:n}</a>`).join('');
   const s=$('#sync');s.className='sync '+(SY.state==='ok'?'ok':SY.state==='err'?'err':SY.state==='busy'?'busy':'');
@@ -14,7 +14,7 @@ function renderTop(){
 }
 function render(){
   renderTop();
-  const full=UI.tab==='tasks'||UI.tab==='prefs';$('.wrap').classList.toggle('full',full);$('.wrap').classList.toggle('notcal',UI.tab!=='calendar');
+  const full=UI.tab==='tasks'||UI.tab==='prefs'||UI.tab==='insights';$('.wrap').classList.toggle('full',full);$('.wrap').classList.toggle('notcal',UI.tab!=='calendar');
   const m=$('#main'),grid=UI.tab==='calendar'&&UI.view!=='month',mob=innerWidth<=640,cal=grid&&!mob;
   const same=UI.lastView===UI.view+UI.tab+(mob?'m':'')+(grid?+UI.anchor:'');
   if(grid&&mob)VS.px=0.9;
@@ -37,12 +37,14 @@ function blkLabel(b){const tm=fmtT(b.s)+'–'+fmtT(b.e);
   switch(b.t){case'class':return`<b>${esc(b.c.subject)}</b><span>${TYPES[b.c.type]||''} · ${esc(b.c.room||'')}</span><span>${tm}</span>`;
     case'event':return`<b>${esc(b.ev.title)}</b><span>${tm}</span>`;
     case'study':case'ptask':return`<b>${esc(b.task.title)}</b><span>${esc(b.task.subject||'Personal')} · ${fmtDur(b.e-b.s)}</span>`;
+    case'work':return`<b><svg class="ck" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6"/></svg>${esc(b.task.title)}</b><span>${esc(b.task.subject||'Personal')} · ${fmtDur(b.e-b.s)}</span>`;
+    case'miss':return`<b>Missed · ${esc(b.task.title)}</b><span>${fmtDur(b.e-b.s)} planned</span>`;
     case'commute':return`<b>Commute ${b.dir}</b><span>${fmtDur(b.e-b.s)}</span>`;
     default:return`<b>${esc(b.label)}${b.clash?' (on the go)':''}</b><span>${fmtDur(b.e-b.s)}</span>`}}
-function blkTitle(b){const d=fmtDur(b.e-b.s);switch(b.t){case'class':return b.c.subject+' '+fmtT(b.s);case'event':return b.ev.title;case'study':case'ptask':return b.task.title+' · '+d;case'commute':return'Commute '+b.dir+' · '+d;default:return b.label+' · '+d}}
+function blkTitle(b){const d=fmtDur(b.e-b.s);switch(b.t){case'work':return'Done: '+b.task.title+' · '+d;case'miss':return'Missed: '+b.task.title+' · '+d;case'class':return b.c.subject+' '+fmtT(b.s);case'event':return b.ev.title;case'study':case'ptask':return b.task.title+' · '+d;case'commute':return'Commute '+b.dir+' · '+d;default:return b.label+' · '+d}}
 function colHtml(d){
   const k=dkey(d),F=dayFixed(d),P=PLAN.get(k),today=+d===+sod(new Date());
-  const bl=[...F.B,...(P?P.study:[])].map(b=>({...b}));lanes(bl);REG[k]=bl;
+  const bl=[...F.B,...(P?P.study:[]),...workBlocks(k)].map(b=>({...b}));lanes(bl);REG[k]=bl;
   const{lo,hi,px}=VS,y=m=>(m-lo)*px;
   let h=F.sleep.map(s=>{const a=Math.max(s.s,lo),e=Math.min(s.e,hi);return e-a>=10?`<div class="slp" style="top:${y(a)}px;height:${(e-a)*px}px">${e-a>=25?'Sleep':''}</div>`:''}).join('');
   h+=bl.map((b,i)=>{if(b.e<=lo||b.s>=hi)return'';const s=Math.max(b.s,lo),e=Math.min(b.e,hi),w=100/b.n;
@@ -50,8 +52,8 @@ function colHtml(d){
     return`<button class="blk b-${b.t}${b.clash?' b-clash':''}${b.task&&b.task.done?' b-done':''}${b.run?' b-run':''}${tiny?' tiny':''}${mid?' mid':''}" data-act="blk" data-k="${k}" data-i="${i}" title="${esc(blkTitle(b))}" style="top:${y(s)}px;height:${ht}px;left:calc(${b.lane*w}% + 2px);width:calc(${w}% - 4px)${tiny?';line-height:'+(ht-2)+'px':''}">${tiny?esc(blkTitle(b)):blkLabel(b)}</button>`}).join('');
   for(const g of F.gaps||[])if(!g.go){const a=Math.max(g.s+g.cm,lo),e=Math.min(g.e-g.cm,hi);if((e-a)*px>=24)h+=`<button class="gapbtn" data-act="gap" data-k="${k}" data-s="${g.s}" style="top:${y((a+e)/2)}px" title="Go home between ${fmtT(g.s)} and ${fmtT(g.e)}?">Go home?</button>`}
   const H=(hi-lo)*px;
-  for(const t of dueOn(k)){if(t.done)continue;const m=Math.min(Math.max(dm(t.due),lo),hi),top=Math.max(1,Math.min(y(m),H-2));
-    h+=`<div class="dl${top<24?' below':''}" style="top:${top}px" title="${esc(t.title)}"><span>${fmtT(dm(t.due))} · ${esc(t.title)}${t.subject?' · '+esc(short(t.subject)):''}</span></div>`}
+  for(const t of dueOn(k)){const m=Math.min(Math.max(dm(t.due),lo),hi),top=Math.max(1,Math.min(y(m),H-2));
+    h+=`<div class="dl${top<24?' below':''}${t.done?' done':''}" style="top:${top}px" title="${esc(t.title)}"><span>${fmtT(dm(t.due))} · ${esc(t.title)}${t.subject?' · '+esc(short(t.subject)):''}</span></div>`}
   if(today&&nowMin()>=lo&&nowMin()<=hi)h+=`<div class="now" style="top:${y(nowMin())}px"></div>`;
   return`<div class="col${today?' today':''}" style="--hh:${60*px}px">${h}</div>`;
 }
@@ -160,6 +162,7 @@ VIEWS.prefs=()=>{
   ${ST.loc==='gps'?`<div class="kv"><span>Home</span><span>${pl.home?'Saved':'Not set'} <button class="btn sm" data-act="setplace" data-p="home">Set to current location</button></span></div><div class="kv"><span>Campus</span><span>${pl.campus?'Saved':'Not set'} <button class="btn sm" data-act="setplace" data-p="campus">Set to current location</button></span></div><p class="small dimt">${GEO.err?esc(GEO.err):GEO.last?'Location active.':'Waiting for location…'} Coordinates are stored only in your private repo.</p>`:''}</div>
   <div class="card"><h2>What Cadence has learned</h2><p class="small muted">A small adaptive estimator running on this device: each time you record a real duration it updates a running average. After about 3 consistent changes it fully applies, like a 30-minute commute that keeps taking 15.</p>
   ${keys.length?keys.map(k=>`<div class="kv"><span>${esc(keyLabel(k))} <span class="small muted">· ${lf[k].n} observation${lf[k].n>1?'s':''}</span></span><span>${Math.round(factor([k])*100)}% of plan <button class="btn sm g" data-act="unlearn" data-k="${esc(k)}">Reset</button></span></div>`).join(''):'<p class="small dimt">Nothing yet. Finish tasks and adjust blocks in the calendar to start.</p>'}</div>
+  <div class="card"><h2>App version</h2><p class="small muted">You're running <b style="color:var(--ink)">${APP_VERSION}</b>. Cadence checks for a newer version every time it opens or comes back to the screen, and offers a Reload.</p><div class="acts" style="justify-content:flex-start"><button class="btn sm" data-act="checkupdate">Check for updates</button><button class="btn sm g" data-act="hardreload">Force reload</button></div><p class="small dimt">Force reload clears this device's copy of the app (not your data) and loads it fresh.</p></div>
   <div class="card"><h2>Install on your devices</h2><p class="small muted"><b>PC / laptop:</b> in Chrome or Edge, use the install icon in the address bar (or menu → Install Cadence). It opens in its own window.<br><b>iPhone:</b> open this page in Safari → Share → Add to Home Screen.<br>Then connect sync on each device with the same repo and token.</p></div>
   <div class="card"><h2>Data</h2><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="export">Download backup</button><label class="btn">Import file<input type="file" accept="application/json,.json" id="impf" hidden></label><span class="sp"></span><button class="btn d" data-act="reset">Erase everything</button></div><p class="small dimt">Every sync is also a commit in your repo, so its history doubles as a backup.</p></div></div>`};
 function notifCard(){

@@ -5,11 +5,12 @@ function setTask(id,patch){const t=TMAP[id];if(!t)return;
   if(t.src==='task')put(id,{...live(id),...patch});else put(id,{kind:'inst',...(live(id)||{}),...patch})}
 function navTo(tab){location.hash=tab}
 function startTimer(id,close){const t=TMAP[id];if(!t||t.done)return;if(close)closeModal();QUIET=true;for(const o of TASKS)if(o.run&&o.id!==id)endTimer(o.id,true);setTask(id,{startedAt:Date.now()});QUIET=false;refresh();toast('Timer started: '+t.title+'.')}
-function endTimer(id,silent){const t=TMAP[id];if(!t||!t.run)return;const m=Math.max(0,Math.round((Date.now()-t.run)/60000));QUIET=true;setTask(id,{startedAt:0,logged:t.logged+(m>=1?m:0)});if(m>=10)noteHabit(t,new Date(t.run));QUIET=false;refresh();
+function endTimer(id,silent){const t=TMAP[id];if(!t||!t.run)return;const m=Math.max(0,Math.round((Date.now()-t.run)/60000));QUIET=true;setTask(id,{startedAt:0,logged:t.logged+(m>=1?m:0)});if(m>=1)recordWork(t,t.run,Date.now(),'timer');if(m>=10)noteHabit(t,new Date(t.run));QUIET=false;refresh();
   if(!silent)toast(m>=1?'Logged '+fmtDur(m)+' on '+t.title+'. Finished it?':'Timer stopped (under a minute, not logged).',m>=1?{label:'Mark done',fn:()=>doneModal(id)}:null)}
 setInterval(()=>{document.querySelectorAll('[data-run]').forEach(e=>e.textContent=fmtDur((Date.now()-+e.dataset.run)/60000))},15000);
 const ACT={
   close:()=>closeModal(),
+  discard:()=>closeModal(),
   prev:()=>{const v=UI.view,a=UI.anchor;UI.anchor=v==='month'?new Date(a.getFullYear(),a.getMonth()-1,1):addD(a,v==='week'?-7:-1);render()},
   next:()=>{const v=UI.view,a=UI.anchor;UI.anchor=v==='month'?new Date(a.getFullYear(),a.getMonth()+1,1):addD(a,v==='week'?7:1);render()},
   today:()=>{UI.anchor=sod(new Date());render()},
@@ -21,11 +22,12 @@ const ACT={
   task:b=>taskModal(b.dataset.id),
   blk:b=>blockModal(b.dataset.k,+b.dataset.i),
   setv:b=>{const el=document.getElementById(b.dataset.t);if(el)el.value=b.dataset.v;b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))},
-  log:b=>{const t=TMAP[b.dataset.id];if(!t)return;const m=+b.dataset.m;QUIET=true;setTask(t.id,{logged:t.logged+m});noteHabit(t);QUIET=false;refresh();toast('Logged '+fmtDur(m)+' on '+t.title+'.');if(b.dataset.close)closeModal()},
+  log:b=>{const t=TMAP[b.dataset.id];if(!t)return;const m=+b.dataset.m;QUIET=true;setTask(t.id,{logged:t.logged+m});noteHabit(t);
+    if(b.dataset.k){const d0=parseD(b.dataset.k);recordWork(t,+d0+(+b.dataset.s)*60000,+d0+(+b.dataset.s+m)*60000,'log')}else recordWork(t,Date.now()-m*60000,Date.now(),'log');QUIET=false;refresh();toast('Logged '+fmtDur(m)+' on '+t.title+'.');if(b.dataset.close)closeModal()},
   done:b=>doneModal(b.dataset.id),
   tstart:b=>startTimer(b.dataset.id,b.dataset.close),
   tend:b=>{endTimer(b.dataset.id);if(b.dataset.close)closeModal()},
-  confirmdone:b=>{const t=TMAP[b.dataset.id];if(!t)return;const v=Math.max(0,+val('dV')||0);closeModal();QUIET=true;setTask(t.id,{done:true,skipped:false,doneAt:dkey(new Date()),logged:v,startedAt:0});if(v>0)observe(t.keys,t.est,v,t.title);QUIET=false;refresh()},
+  confirmdone:b=>{const t=TMAP[b.dataset.id];if(!t)return;const v=Math.max(0,+val('dV')||0);closeModal();QUIET=true;const now=Date.now(),rm=t.run?Math.max(0,Math.round((now-t.run)/60000)):0;if(t.run&&rm>=1)recordWork(t,t.run,now,'timer');const extra=v-t.logged-rm;if(extra>=5)recordWork(t,now-extra*60000,now,'done');setTask(t.id,{done:true,skipped:false,doneAt:dkey(new Date()),logged:v,startedAt:0});if(v>0)observe(t.keys,t.est,v,t.title);QUIET=false;refresh()},
   reopen:b=>setTask(b.dataset.id,{done:false,skipped:false,doneAt:''}),
   skip:b=>{setTask(b.dataset.id,{done:true,skipped:true,doneAt:dkey(new Date())});closeModal();toast('Skipped. It won\'t be scheduled.')},
   saveinst:b=>{const t=TMAP[b.dataset.id];setTask(t.id,{est:Math.max(5,+val('mEst')||t.est),logged:Math.max(0,+val('mLog')||0)});closeModal()},

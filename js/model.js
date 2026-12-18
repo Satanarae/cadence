@@ -148,6 +148,6 @@ function refresh(){
   for(const g of items('grade')){if(!g.date)continue;const due=dueAt(g.date,g.time||'09:00'),k=g.date;
     (DUE[k]=DUE[k]||[]).push({id:'g:'+g.id,test:true,title:(GTYPES[g.type]||'Test')+': '+g.title,subject:g.subject,due,done:g.score!==''&&g.score!=null})}
   for(const k in DUE)DUE[k].sort((a,b)=>a.due-b.due);
-  allocate();applyTheme();render();geoStart();
+  allocate();applyTheme();render();geoStart();snapPlans();
 }
 const dueOn=k=>(DUE[k]||[]).filter(t=>!t.skipped);

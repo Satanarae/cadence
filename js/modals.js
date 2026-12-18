@@ -2,10 +2,19 @@
 'use strict';
 /* ============ modals ============ */
 let MLOCK=false;
-function openModal(html,wide){const s=$('#sheet');s.className='sheet'+(wide?' wide':'');s.innerHTML=html;$('#modal').hidden=false;setTimeout(()=>{const x=s.querySelector('[autofocus]');x&&x.focus()},40)}
+/* Unsaved changes: clicking outside or pressing Escape shakes the dialog instead of throwing your edits away.
+   Cancel (or Discard) still closes it. */
+let MSNAP=null;
+function formSnap(){const s=$('#sheet');return[...s.querySelectorAll('input,select,textarea')].map(e=>e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?e.files.length:e.value).join('\u0001')+'|'+[...s.querySelectorAll('.chip.on')].map(c=>c.dataset.d||c.dataset.v||'').join(',')}
+function shake(msg){const s=$('#sheet');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');
+  let u=s.querySelector('.unsaved');if(!u){u=document.createElement('div');u.className='unsaved';s.appendChild(u)}
+  u.innerHTML=msg?`<span>${esc(msg)}</span>`:`<span>Careful, you have unsaved changes.</span><button class="btn sm g" data-act="discard">Discard</button>`;u.scrollIntoView({block:'nearest'})}
+function tryClose(){if(MLOCK){shake('Finish setup first. You can change everything later.');return}if(MSNAP!=null&&formSnap()!==MSNAP){shake();return}closeModal()}
+function openModal(html,wide){const s=$('#sheet');s.className='sheet'+(wide?' wide':'');s.innerHTML=html;$('#modal').hidden=false;MSNAP=formSnap();setTimeout(()=>{const x=s.querySelector('[autofocus]');x&&x.focus()},40)}
 function closeModal(){if(MLOCK)return;$('#modal').hidden=true;$('#sheet').innerHTML='';if(!UI.scrolled&&UI.tab==='calendar')render();setTimeout(maybePrompt,50)}
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')tryClose()});
+$('#sheet').addEventListener('animationend',()=>$('#sheet').classList.remove('shake'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)tryClose()});
 const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
 const chk=id=>!!document.getElementById(id)?.checked;
 let TT=null;
@@ -71,7 +80,7 @@ function eventModal(id){const e=id?live(id):{title:'',date:dkey(new Date()),star
   <label class="chk" style="grid-template-columns:auto 1fr"><input type="checkbox" id="eC"${e.campus?' checked':''}><span>On campus / away from home (plan a commute)</span></label>
   <div class="acts">${id?`<button class="btn d" data-act="delevent" data-id="${id}">Delete</button>`:''}<span class="sp"></span><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="saveevent" data-id="${id||''}">Save</button></div>`)}
 const ROUTINE_BASE=()=>({commute:ST.commute,morning:ST.morning,breakfast:ST.breakfast,lunch:ST.lunchDur,dinner:ST.dinnerDur,winddown:ST.windDown});
-function blockModal(k,i){const b=REG[k]?.[i];if(!b)return;const d=parseD(k),dl=`${DAYL[dow(d)]}, ${d.getDate()} ${MON[d.getMonth()]}`;
+function blockModal(k,i){const b=REG[k]?.[i];if(!b)return;if(b.t==='work'||b.t==='miss')return workModal(k,b);const d=parseD(k),dl=`${DAYL[dow(d)]}, ${d.getDate()} ${MON[d.getMonth()]}`;
   if(b.t==='commute'||b.t==='meal'||b.t==='routine'){const base=ROUTINE_BASE()[b.key],cur=b.e-b.s,ov=live('o_'+k.replace(/-/g,'')+'_'+b.key);
     const stay=b.gap!=null?`<div class="card" style="margin-top:14px;padding:12px"><b>Trip home between classes</b><div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" data-act="setgap" data-k="${k}" data-s="${b.gap}" data-go="0" data-w="0">Stay on campus this day</button><button class="btn sm" data-act="setgap" data-k="${k}" data-s="${b.gap}" data-go="0" data-w="1">Stay every ${DAYL[dow(d)]}</button></div></div>`:'';
     const name=b.t==='commute'?'Commute '+b.dir:b.label;
@@ -87,7 +96,7 @@ function blockModal(k,i){const b=REG[k]?.[i];if(!b)return;const d=parseD(k),dl=`
   const t=b.task,len=b.e-b.s;
   openModal(`<h2>${esc(t.title)}</h2><p class="muted small">${esc(t.subject||'Personal')} · ${dl} · ${fmtT(b.s)}–${fmtT(b.e)}<br>Due ${t.due?relDue(t.due):'whenever'} · ${fmtDur(t.logged)} of ~${fmtDur(t.pred)} done</p>
   ${b.fixed?'':`<p class="small dimt">This session was placed automatically in your free time before the deadline.</p>`}
-  <div class="acts"><button class="btn" data-act="task" data-id="${esc(t.id)}">Open task</button><span class="sp"></span>${t.run?`<button class="btn p" data-act="tend" data-id="${esc(t.id)}" data-close="1">End timer</button>`:`<button class="btn p" data-act="tstart" data-id="${esc(t.id)}" data-close="1">Start now</button>`}<button class="btn" data-act="log" data-m="${len}" data-id="${esc(t.id)}" data-close="1">Already did it (+${fmtDur(len)})</button><button class="btn" data-act="done" data-id="${esc(t.id)}">Finished whole task</button></div>`)}
+  <div class="acts"><button class="btn" data-act="task" data-id="${esc(t.id)}">Open task</button><span class="sp"></span>${t.run?`<button class="btn p" data-act="tend" data-id="${esc(t.id)}" data-close="1">End timer</button>`:`<button class="btn p" data-act="tstart" data-id="${esc(t.id)}" data-close="1">Start now</button>`}<button class="btn" data-act="log" data-m="${len}" data-id="${esc(t.id)}" data-k="${k}" data-s="${b.s}" data-close="1">Already did it (+${fmtDur(len)})</button><button class="btn" data-act="done" data-id="${esc(t.id)}">Finished whole task</button></div>`)}
 
 /* ---- weekly / monthly prompts ---- */
 function gapModal(k,s){const d=parseD(k),F=dayFixed(d),g=(F.gaps||[]).find(x=>x.s===+s);if(!g)return;const home=g.e-g.s-2*g.cm,wk=live(gw(d,g.s)),dy=live(gk(k,g.s));
