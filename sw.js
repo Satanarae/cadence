@@ -1,26 +1,28 @@
-// Offline cache for the app shell. Only same-origin files are cached;
-// requests to api.github.com (your private data) are never touched or stored here.
-const C = 'cadence-v8';
-const SHELL = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  ...['core', 'sync', 'model', 'views', 'modals', 'geo', 'actions', 'subjects', 'notify', 'app'].map(n => 'js/' + n + '.js')];
+// Cadence offline cache. Only this app's own files are cached; requests to api.github.com
+// (your private data and files) are never touched by this worker.
+const V = '2026.12.18-1';
+const C = 'cadence-' + V;
+const Q = '?v=' + V;
+const SHELL = ['./', 'index.html', 'css/app.css' + Q, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  ...['core', 'sync', 'model', 'views', 'modals', 'geo', 'actions', 'subjects', 'insights', 'notify', 'app'].map(n => 'js/' + n + '.js' + Q)];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)));
+  e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cadence-') && k !== C && k !== 'cadence-files').map(k => caches.delete(k)))));
   self.clients.claim();
 });
 
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.origin !== location.origin || e.request.method !== 'GET') return;
-  // Network first so updates show immediately; cache when offline.
+  // Always ask the server first (cheap 304 when unchanged), so an update is never hidden behind a stale copy.
   e.respondWith(
-    fetch(e.request)
-      .then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; })
+    fetch(e.request, { cache: 'no-cache' })
+      .then(r => { if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); } return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
   );
 });

@@ -44,14 +44,16 @@ All devices sync automatically: on open, every 90 s while open, and about 2 s af
 | `js/modals.js` | Dialogs, weekly/monthly check, first-run setup |
 | `js/geo.js` | Optional GPS commute timing |
 | `js/actions.js` | Buttons, timers, routing |
-| `js/subjects.js` | Subject pages: predictions, tests & grades, uploaded lists |
+| `js/subjects.js` | Subject pages: predictions, tests & grades by part, materials (files, links) |
+| `js/insights.js` | Work history, missed plans and the Insights page |
 | `js/notify.js` | Desktop reminders and focus mode |
 | `js/app.js` | Start-up |
 | `sw.js` | Offline cache of the app files (never your data) |
 
 ## Data repo layout (`cadence-data`, private)
 ```
-data.json                        timetable, tasks, requirements, settings, learned times
+data.json                        timetable, tasks, requirements, settings, learned times,
+                                 and one small work-history record per day
 subjects/
   electronics-2.json             that subject's materials (files, links) and tests/grades by part
   electronics-2/files/…          PDFs, slides and other files you uploaded for it
@@ -69,6 +71,10 @@ Subject files are created automatically the first time you add something to a su
 - **Going home between classes:** gaps long enough for a round trip get a "Go home?" button in the calendar, for that day or every week. Gaps with at least the time set in Settings → Scheduling at home are planned as trips home automatically.
 - **Tests & grades by part:** each test or grade belongs to a part of the course (Lecture, Class, Lab or Other) with its own weighted average, plus an overall one. Upcoming tests are marked on the calendar and get prep time scheduled, and the weekly check asks for missing results.
 - **Materials:** one place per subject for files (PDFs, slides, documents, up to 25 MB each) and web pages, sorted into folders like Lectures, Labs or Course pages. Files are stored in your private data repo, open in the app on every device and stay cached for offline use. A General section holds links and files that aren't tied to a subject, and the search box on Subjects finds anything across all of them.
+- **Work history:** finished sessions stay on the calendar with a check mark, placed when you really did them (from Start/End, logged time or "Already did it"). Planned blocks you didn't do show as hatched "Missed" blocks. Tap one to record it as done if you just forgot to track it.
+- **Insights:** a Stats tab with your work over 2 weeks to a semester. It shows a weekday × hour heatmap of when you work (or switch it to when plans slip), planned vs done for each day, time per subject, and what didn't work: days that fell short, overdue or late tasks, work that took much longer than planned, and skipped items.
+- **Unsaved changes:** clicking outside a dialog you've edited, or pressing Escape, shakes it and shows "Careful, you have unsaved changes" with a Discard button, instead of closing it.
+- **Updates:** every release has new file addresses and the app checks for a newer version whenever it opens or comes back to the screen, then offers a one-tap Reload. Settings → App version has Check for updates and Force reload.
 - **Focus mode:** while a task timer runs, every other desktop reminder is muted. You get a single "planned block finished" nudge for the task you're on.
 - **Learning:** whenever you record a real duration (finishing a task, or tapping a commute or meal block and entering what it really took), a running average updates per category: commute, each meal, each requirement, each subject, each work type, and coursework vs personal. It fully applies after about 3 consistent observations, so a 30-minute commute that keeps taking 15 becomes 15 in all future plans. You can see and reset everything in Settings.
 - **Start / End:** every task has a timer. Ending it logs the time, and finishing a task teaches the estimator. A running task is shown in the calendar and stays put while you work.
