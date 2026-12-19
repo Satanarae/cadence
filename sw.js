@@ -1,10 +1,10 @@
 // Cadence offline cache. Only this app's own files are cached; requests to api.github.com
 // (your private data and files) are never touched by this worker.
-const V = '2026.12.18-1';
+const V = '2026.12.19-1';
 const C = 'cadence-' + V;
 const Q = '?v=' + V;
 const SHELL = ['./', 'index.html', 'css/app.css' + Q, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  ...['core', 'sync', 'model', 'views', 'modals', 'geo', 'actions', 'subjects', 'insights', 'notify', 'app'].map(n => 'js/' + n + '.js' + Q)];
+  ...['core', 'sync', 'model', 'views', 'modals', 'geo', 'actions', 'subjects', 'insights', 'pomodoro', 'notify', 'app'].map(n => 'js/' + n + '.js' + Q)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));

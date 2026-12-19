@@ -46,6 +46,7 @@ All devices sync automatically: on open, every 90 s while open, and about 2 s af
 | `js/actions.js` | Buttons, timers, routing |
 | `js/subjects.js` | Subject pages: predictions, tests & grades by part, materials (files, links) |
 | `js/insights.js` | Work history, missed plans and the Insights page |
+| `js/pomodoro.js` | Pomodoro timer and the focus screen (desk, laptop, cat) |
 | `js/notify.js` | Desktop reminders and focus mode |
 | `js/app.js` | Start-up |
 | `sw.js` | Offline cache of the app files (never your data) |
@@ -75,6 +76,7 @@ Subject files are created automatically the first time you add something to a su
 - **Insights:** a Stats tab with your work over 2 weeks to a semester. It shows a weekday × hour heatmap of when you work (or switch it to when plans slip), planned vs done for each day, time per subject, and what didn't work: days that fell short, overdue or late tasks, work that took much longer than planned, and skipped items.
 - **Unsaved changes:** clicking outside a dialog you've edited, or pressing Escape, shakes it and shows "Careful, you have unsaved changes" with a Discard button, instead of closing it.
 - **Updates:** every release has new file addresses and the app checks for a newer version whenever it opens or comes back to the screen, then offers a one-tap Reload. Settings → App version has Check for updates and Force reload.
+- **Pomodoro & focus screen:** start from any task (Focus), from the calendar bar, or from a study block. Presets: 25/5, 30/5, 30/10, 40/10, 50/10 (each with a longer break every few rounds), 52/17, 90/20, or your own focus, break and long-break lengths. The focus screen shows a low-poly desk in your theme colours. During focus the laptop is open and a white cat wanders the desk; at break time the laptop closes and the cat curls up on it. Focus time is logged on the task and in Insights, other reminders are muted, a soft chime marks each phase, and the screen stays on. "Back to app" keeps the countdown in the top bar.
 - **Focus mode:** while a task timer runs, every other desktop reminder is muted. You get a single "planned block finished" nudge for the task you're on.
 - **Learning:** whenever you record a real duration (finishing a task, or tapping a commute or meal block and entering what it really took), a running average updates per category: commute, each meal, each requirement, each subject, each work type, and coursework vs personal. It fully applies after about 3 consistent observations, so a 30-minute commute that keeps taking 15 becomes 15 in all future plans. You can see and reset everything in Settings.
 - **Start / End:** every task has a timer. Ending it logs the time, and finishing a task teaches the estimator. A running task is shown in the calendar and stays put while you work.

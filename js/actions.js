@@ -55,7 +55,7 @@ const ACT={
     if(b.dataset.go==='reset'){del(gk(k,s));del(gw(d,s))}
     else{const go=b.dataset.go==='1';if(b.dataset.w==='1'){put(gw(d,s),{kind:'homegap',go});del(gk(k,s))}else put(gk(k,s),{kind:'homegap',go,date:k})}
     QUIET=false;closeModal();refresh()},
-  gofocus:()=>{const t=TASKS.find(x=>x.run&&!x.done);if(!t)return;openModal(`<h2>Focusing</h2><p class="muted">${esc(t.title)}${t.subject?' · '+esc(t.subject):''}<br>Running for <b style="color:var(--ink)" data-run="${t.run}">${fmtDur((Date.now()-t.run)/60000)}</b>.${NP.focus&&NP.on?' Other reminders are muted.':''}</p><div class="acts"><button class="btn" data-act="close">Keep going</button><button class="btn p" data-act="tend" data-id="${esc(t.id)}" data-close="1">End timer</button></div>`)},
+  gofocus:()=>{if(PM)return fsOpen();const t=TASKS.find(x=>x.run&&!x.done);if(!t)return;openModal(`<h2>Focusing</h2><p class="muted">${esc(t.title)}${t.subject?' · '+esc(t.subject):''}<br>Running for <b style="color:var(--ink)" data-run="${t.run}">${fmtDur((Date.now()-t.run)/60000)}</b>.${NP.focus&&NP.on?' Other reminders are muted.':''}</p><div class="acts"><button class="btn" data-act="close">Keep going</button><button class="btn p" data-act="tend" data-id="${esc(t.id)}" data-close="1">End timer</button></div>`)},
   addevent:()=>eventModal(),editevent:b=>eventModal(b.dataset.id),
   saveevent:b=>{const t=val('eT');if(!t){$('#eT').focus();return}put(b.dataset.id||'e'+uid(),{kind:'event',title:t,date:val('eD')||dkey(new Date()),start:val('eA'),end:val('eB'),until:val('eU'),repeat:chk('eR'),campus:chk('eC')});closeModal()},
   delevent:b=>{del(b.dataset.id);closeModal()},

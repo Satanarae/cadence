@@ -11,7 +11,7 @@ async function notify(title,body,tag,data){
 function checkNotify(){
   if(!NP.on||!('Notification' in window)||Notification.permission!=='granted')return;
   const now=new Date(),k=dkey(now),n=nowMin(),sent=lsGet(LSNS)||{};if(sent.d!==k){sent.d=k;sent.ids=[]}
-  const run=TASKS.find(t=>t.run&&!t.done),muted=NP.focus&&!!run;
+  const run=TASKS.find(t=>t.run&&!t.done),muted=NP.focus&&(!!run||!!(PM&&PM.phase==='focus'&&!PM.pausedLeft));
   // Focus mode: while a timer runs, other reminders are swallowed (marked as handled so they don't pop up later).
   const fire=(id,at,title,body,data)=>{if(n>=at&&n<at+6&&!sent.ids.includes(id)){sent.ids.push(id);if(!muted)notify(title,body,id,data)}};
   if(run){const P0=PLAN.get(k),b=P0&&P0.study.find(x=>x.run);if(b&&b.pe&&n>=b.pe&&n<b.pe+6&&!sent.ids.includes('fe'+run.run)){sent.ids.push('fe'+run.run);notify('Planned block finished',`${run.title}: ${fmtDur((Date.now()-run.run)/60000)} so far. Keep going or end the timer.`,'fe'+run.run)}}
