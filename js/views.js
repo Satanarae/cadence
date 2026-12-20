@@ -9,6 +9,7 @@ function renderTop(){
   s.querySelector('b').textContent=SY.state==='ok'?'Synced '+fmtT(dm(new Date(SY.last))):SY.state==='busy'?'Syncing…':SY.state==='err'?'Sync problem':'This device only';
   s.title=SY.err||'Sync status';
   const fr=TASKS.find(t=>t.run&&!t.done),fb=$('#focus');if(fb&&PM){pomoPill()}else if(fb){fb.hidden=!fr;fb.classList.remove('brk');if(fr)fb.innerHTML=`Focus · ${esc(fr.title.length>18?fr.title.slice(0,17)+'…':fr.title)} <span data-run="${fr.run}">${fmtDur((Date.now()-fr.run)/60000)}</span>`}
+  const ab=$('#ate');if(ab){const mn=ST.onboarded&&mealNow();ab.hidden=!mn;if(mn)ab.title='Log '+MEALS[mn.key].toLowerCase()+' as just eaten'}
   const tb=$('#trip'),on=ST.loc==='gps'||ST.loc==='manual';tb.hidden=!on||!ST.onboarded;
   if(on){const tr=lsGet(LST);if(tr&&tr.manual){tb.className='trip on';tb.textContent='Arrived · '+fmtDur((Date.now()-tr.manual)/60000)}else{tb.className='trip';tb.textContent='Leaving now'}}
 }
@@ -40,7 +41,7 @@ function blkLabel(b){const tm=fmtT(b.s)+'–'+fmtT(b.e);
     case'work':return`<b><svg class="ck" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6"/></svg>${esc(b.task.title)}</b><span>${esc(b.task.subject||'Personal')} · ${fmtDur(b.e-b.s)}</span>`;
     case'miss':return`<b>Missed · ${esc(b.task.title)}</b><span>${fmtDur(b.e-b.s)} planned</span>`;
     case'commute':return`<b>Commute ${b.dir}</b><span>${fmtDur(b.e-b.s)}</span>`;
-    default:return`<b>${esc(b.label)}${b.clash?' (on the go)':''}</b><span>${fmtDur(b.e-b.s)}</span>`}}
+    default:return`<b>${b.eaten?'<svg class="ck" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6"/></svg>':''}${esc(b.label)}${b.clash?' (on the go)':''}${b.floating?' · not yet':''}</b><span>${fmtDur(b.e-b.s)}</span>`}}
 function blkTitle(b){const d=fmtDur(b.e-b.s);switch(b.t){case'work':return'Done: '+b.task.title+' · '+d;case'miss':return'Missed: '+b.task.title+' · '+d;case'class':return b.c.subject+' '+fmtT(b.s);case'event':return b.ev.title;case'study':case'ptask':return b.task.title+' · '+d;case'commute':return'Commute '+b.dir+' · '+d;default:return b.label+' · '+d}}
 function colHtml(d){
   const k=dkey(d),F=dayFixed(d),P=PLAN.get(k),today=+d===+sod(new Date());
@@ -49,7 +50,7 @@ function colHtml(d){
   let h=F.sleep.map(s=>{const a=Math.max(s.s,lo),e=Math.min(s.e,hi);return e-a>=10?`<div class="slp" style="top:${y(a)}px;height:${(e-a)*px}px">${e-a>=25?'Sleep':''}</div>`:''}).join('');
   h+=bl.map((b,i)=>{if(b.e<=lo||b.s>=hi)return'';const s=Math.max(b.s,lo),e=Math.min(b.e,hi),w=100/b.n;
     const ht=Math.max(10,(e-s)*px-2),tiny=ht<31,mid=!tiny&&ht<46;
-    return`<button class="blk b-${b.t}${b.clash?' b-clash':''}${b.task&&b.task.done?' b-done':''}${b.run?' b-run':''}${tiny?' tiny':''}${mid?' mid':''}" data-act="blk" data-k="${k}" data-i="${i}" title="${esc(blkTitle(b))}" style="top:${y(s)}px;height:${ht}px;left:calc(${b.lane*w}% + 2px);width:calc(${w}% - 4px)${tiny?';line-height:'+(ht-2)+'px':''}">${tiny?esc(blkTitle(b)):blkLabel(b)}</button>`}).join('');
+    return`<button class="blk b-${b.t}${b.clash?' b-clash':''}${b.task&&b.task.done?' b-done':''}${b.run?' b-run':''}${b.floating?' b-float':''}${b.eaten?' b-eaten':''}${tiny?' tiny':''}${mid?' mid':''}" data-act="blk" data-k="${k}" data-i="${i}" title="${esc(blkTitle(b))}" style="top:${y(s)}px;height:${ht}px;left:calc(${b.lane*w}% + 2px);width:calc(${w}% - 4px)${tiny?';line-height:'+(ht-2)+'px':''}">${tiny?esc(blkTitle(b)):blkLabel(b)}</button>`}).join('');
   for(const g of F.gaps||[])if(!g.go){const a=Math.max(g.s+g.cm,lo),e=Math.min(g.e-g.cm,hi);if((e-a)*px>=24)h+=`<button class="gapbtn" data-act="gap" data-k="${k}" data-s="${g.s}" style="top:${y((a+e)/2)}px" title="Go home between ${fmtT(g.s)} and ${fmtT(g.e)}?">Go home?</button>`}
   const H=(hi-lo)*px;
   for(const t of dueOn(k)){const m=Math.min(Math.max(dm(t.due),lo),hi),top=Math.max(1,Math.min(y(m),H-2));

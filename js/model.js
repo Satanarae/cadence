@@ -92,18 +92,43 @@ function dayFixed(d){
   if(first<wake+mor+bf){wake=Math.max(0,first-mor-bf);early=true}
   let bed=toMin(ST.bed);if(bed<=toMin(ST.wake))bed+=1440;
   const windS=Math.min(bed-wd,1440),late=B.some(b=>b.e>windS);
-  B.push({t:'routine',key:'morning',s:wake,e:wake+mor,label:'Get ready'},{t:'meal',key:'breakfast',s:wake+mor,e:wake+mor+bf,label:'Breakfast'});
+  B.push({t:'routine',key:'morning',s:wake,e:wake+mor,label:'Get ready'});
   if(windS<1440)B.push({t:'routine',key:'winddown',s:windS,e:Math.min(bed,1440),label:'Wind down'});
-  const readyEnd=wake+mor+bf;
-  const meal=(key,pref,dd,label)=>{const p=toMin(pref),lo=Math.max(readyEnd,p-90),hi=Math.min(windS,p+180);let best=null;
-    for(let t=lo;t+dd<=hi;t+=5){if(B.some(b=>b.s<t+dd&&b.e>t))continue;const sc=Math.abs(t-p);if(!best||sc<best.sc)best={t,sc}}
-    if(best){B.push({t:'meal',key,s:best.t,e:best.t+dd,label});return}
-    for(const q of [Math.min(dd,20),10]){for(let t=lo;t+q<=hi;t+=5){if(B.some(b=>b.s<t+q&&b.e>t))continue;const sc=Math.abs(t-p);if(!best||sc<best.sc)best={t,sc}}if(best){B.push({t:'meal',key,s:best.t,e:best.t+q,label:'Quick '+label.toLowerCase(),quick:true});return}}
-    B.push({t:'meal',key,s:p,e:p+15,label,clash:true})};
-  meal('lunch',ST.lunch,dur('lunch',ST.lunchDur,k),'Lunch');meal('dinner',ST.dinner,dur('dinner',ST.dinnerDur,k),'Dinner');
+  const readyEnd=wake+mor+bf,isToday=k===dkey(new Date()),n=nowMin();
+  /* Meals float: until you log one ("Just ate"), an uneaten meal whose planned time has passed moves to the next free slot,
+     as long as its window is open. A logged meal stays where you ate it. */
+  const free=(t,q)=>!B.some(b=>b.s<t+q&&b.e>t);
+  const near=(lo,hi,q,p)=>{let best=null;for(let t=lo;t+q<=hi;t+=5){if(!free(t,q))continue;const sc=Math.abs(t-p);if(!best||sc<best.sc)best={t,sc}}return best&&best.t};
+  const firstFree=(lo,hi,q)=>{for(let t=lo;t+q<=hi;t+=5)if(free(t,q))return t;return null};
+  const meal=(key,pref,dd,label,wlo,whi)=>{
+    const ate=live(ateId(k,key));
+    if(ate){if(!ate.skip){const e=+ate.at;B.push({t:'meal',key,s:Math.max(0,e-(+ate.dur||dd)),e,label,eaten:true,wlo,whi})}return}
+    const p=mealPref(key,pref),lo=Math.max(wlo,0),hi=Math.min(whi,windS);
+    let t=near(lo,hi,dd,p),q=dd,lab=label;
+    if(t==null){for(const qq of[Math.min(dd,20),10]){t=near(lo,hi,qq,p);if(t!=null){q=qq;lab='Quick '+label.toLowerCase();break}}}
+    if(isToday&&n>lo&&n<hi&&(t==null||t+q<=n)){const f0=Math.ceil(n/5)*5;let ft=firstFree(f0,hi,dd),fq=dd;
+      if(ft==null){ft=firstFree(f0,hi,Math.min(dd,20));fq=Math.min(dd,20)}
+      B.push(ft!=null?{t:'meal',key,s:ft,e:ft+fq,label,floating:true,wlo,whi}:{t:'meal',key,s:f0,e:f0+15,label,clash:true,floating:true,wlo,whi});return}
+    if(t!=null)B.push({t:'meal',key,s:t,e:t+q,label:lab,quick:q<dd,wlo,whi});else B.push({t:'meal',key,s:p,e:p+15,label,clash:true,wlo,whi})};
+  meal('breakfast',fmtT(wake+mor),bf,'Breakfast',wake+mor,wake+mor+180);
+  const lp=toMin(ST.lunch),dp=toMin(ST.dinner);
+  meal('lunch',ST.lunch,dur('lunch',ST.lunchDur,k),'Lunch',Math.max(readyEnd,lp-90),lp+180);
+  meal('dinner',ST.dinner,dur('dinner',ST.dinnerDur,k),'Dinner',Math.max(readyEnd,dp-90),dp+180);
   const sleep=[{s:0,e:wake}];if(bed<1440)sleep.push({s:bed,e:1440});
   const res={k,B,sleep,wake,readyEnd,windS,early,late,cm,gaps};FC.set(k,res);return res;
 }
+/* Meals you've logged, and when you usually eat (learned, used to shift the planned time) */
+const ateId=(k,key)=>'ate_'+k.replace(/-/g,'')+'_'+key;
+const MEALS={breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner'};
+function mealPref(key,pref){const p=toMin(pref),m=(L().mt||{})[key];return m&&m.n?Math.round((p+(m.t-p)*Math.min(1,m.n/4))/5)*5:p}
+function logMeal(k,key,at,skip){const F=FC.get(k),b=F&&F.B.find(x=>x.t==='meal'&&x.key===key),d=b?b.e-b.s:dur(key,key==='breakfast'?ST.breakfast:key==='lunch'?ST.lunchDur:ST.dinnerDur,k);
+  QUIET=true;put(ateId(k,key),skip?{kind:'ate',skip:true}:{kind:'ate',at,dur:d});
+  if(!skip){const l=clone(L());l.mt=l.mt||{};const m=l.mt[key]||{t:at-d,n:0};m.t=m.n?Math.round(m.t*.7+(at-d)*.3):at-d;m.n++;l.mt[key]=m;l.kind='learn';put('learn',l)}
+  QUIET=false;refresh()}
+/* Which meal "Just ate" means right now: an uneaten one whose window is open and whose time is close */
+function mealNow(){const k=dkey(new Date()),n=nowMin(),F=dayFixed(sod(new Date()));
+  return F.B.filter(b=>b.t==='meal'&&!b.eaten&&n>=b.s-45&&n<=b.whi).sort((a,b)=>a.s-b.s)[0]||null}
+
 /* Going home between classes: a choice for this date beats a weekly rule, which beats the automatic threshold in Settings. */
 const gk=(k,s)=>'hd_'+k.replace(/-/g,'')+'_'+s,gw=(d,s)=>'hw_'+dow(d)+'_'+s;
 function homeGo(k,d,s,g,cm){const a=live(gk(k,s));if(a)return!!a.go;const w=live(gw(d,s));if(w)return!!w.go;const t=+ST.homeAuto;return t>0&&g-2*cm>=t}

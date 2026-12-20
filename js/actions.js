@@ -56,6 +56,14 @@ const ACT={
     else{const go=b.dataset.go==='1';if(b.dataset.w==='1'){put(gw(d,s),{kind:'homegap',go});del(gk(k,s))}else put(gk(k,s),{kind:'homegap',go,date:k})}
     QUIET=false;closeModal();refresh()},
   gofocus:()=>{if(PM)return fsOpen();const t=TASKS.find(x=>x.run&&!x.done);if(!t)return;openModal(`<h2>Focusing</h2><p class="muted">${esc(t.title)}${t.subject?' · '+esc(t.subject):''}<br>Running for <b style="color:var(--ink)" data-run="${t.run}">${fmtDur((Date.now()-t.run)/60000)}</b>.${NP.focus&&NP.on?' Other reminders are muted.':''}</p><div class="acts"><button class="btn" data-act="close">Keep going</button><button class="btn p" data-act="tend" data-id="${esc(t.id)}" data-close="1">End timer</button></div>`)},
+  justate:()=>{const m=mealNow(),k=dkey(new Date());
+    if(m){logMeal(k,m.key,nowMin());toast(MEALS[m.key]+' logged at '+fmtT(nowMin())+'.',{label:'Undo',fn:()=>del(ateId(k,m.key))});return}
+    const left=Object.keys(MEALS).filter(x=>!live(ateId(k,x)));
+    openModal(`<h2>Just ate</h2><p class="muted small">Which meal was it?</p><div class="acts" style="justify-content:flex-start">${left.map(x=>`<button class="btn" data-act="ate" data-k="${k}" data-key="${x}">${MEALS[x]}</button>`).join('')||'<span class="small muted">All of today\'s meals are already logged.</span>'}</div>`)},
+  ate:b=>{MSNAP=null;closeModal();logMeal(b.dataset.k,b.dataset.key,nowMin());toast(MEALS[b.dataset.key]+' logged at '+fmtT(nowMin())+'.')},
+  ateat:b=>{const t=toMin(val('aT'));MSNAP=null;closeModal();logMeal(b.dataset.k,b.dataset.key,t);toast(MEALS[b.dataset.key]+' logged at '+fmtT(t)+'.')},
+  ateskip:b=>{MSNAP=null;closeModal();logMeal(b.dataset.k,b.dataset.key,0,true);toast(MEALS[b.dataset.key]+' skipped today.')},
+  unate:b=>{del(ateId(b.dataset.k,b.dataset.key));closeModal()},
   addevent:()=>eventModal(),editevent:b=>eventModal(b.dataset.id),
   saveevent:b=>{const t=val('eT');if(!t){$('#eT').focus();return}put(b.dataset.id||'e'+uid(),{kind:'event',title:t,date:val('eD')||dkey(new Date()),start:val('eA'),end:val('eB'),until:val('eU'),repeat:chk('eR'),campus:chk('eC')});closeModal()},
   delevent:b=>{del(b.dataset.id);closeModal()},

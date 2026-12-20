@@ -304,3 +304,6 @@ body.fsopen{overflow:hidden}
 .walking .head{animation:bob .5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(1.5px)}}
 .zz text{fill:var(--acc2);font:600 12px system-ui,sans-serif;opacity:0;animation:zz 3s ease-in infinite}.zz .z2{animation-delay:1s}.zz .z3{animation-delay:2s;font-size:15px}
 @keyframes zz{0%{opacity:0;transform:translate(0,6px)}30%{opacity:.9}100%{opacity:0;transform:translate(8px,-10px)}}
+.b-meal.b-float{border:1px dashed var(--acc2);color:var(--ink)}
+.b-meal.b-eaten{background:color-mix(in srgb,var(--acc) 14%,var(--s2));color:var(--ink)}
+#ate{border-color:var(--acc2);color:var(--acc2)}
