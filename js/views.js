@@ -56,7 +56,7 @@ function colHtml(d){
   for(const t of dueOn(k)){const m=Math.min(Math.max(dm(t.due),lo),hi),top=Math.max(1,Math.min(y(m),H-2));
     h+=`<div class="dl${top<24?' below':''}${t.done?' done':''}" style="top:${top}px" title="${esc(t.title)}"><span>${fmtT(dm(t.due))} · ${esc(t.title)}${t.subject?' · '+esc(short(t.subject)):''}</span></div>`}
   if(today&&nowMin()>=lo&&nowMin()<=hi)h+=`<div class="now" style="top:${y(nowMin())}px"></div>`;
-  return`<div class="col${today?' today':''}" style="--hh:${60*px}px">${h}</div>`;
+  return`<div class="col${today?' today':''}${F.off?' off':''}" style="--hh:${60*px}px">${h}</div>`;
 }
 function calBar(){const v=UI.view,a=UI.anchor;let label;
   if(v==='month')label=MONL[a.getMonth()]+' '+a.getFullYear();
@@ -75,7 +75,7 @@ VIEWS.calendar=()=>{
   {let lo=1440,hi=0;for(const d of days){const F=dayFixed(d),P=PLAN.get(dkey(d));lo=Math.min(lo,F.wake);hi=Math.max(hi,F.sleep.length>1?F.sleep[1].s:1440);for(const b of[...F.B,...(P?P.study:[])]){lo=Math.min(lo,b.s);hi=Math.max(hi,b.e)}}
    VS.lo=Math.max(0,Math.floor(lo/60)*60);VS.hi=Math.min(1440,Math.max(VS.lo+360,Math.ceil(hi/60)*60))}
   const notes=[];for(const d of days){const F=dayFixed(d);if(F.early)notes.push(`<span class="pill w">${DAYS[dow(d)]}: early start, wake ${fmtT(F.wake)}</span>`);if(F.late)notes.push(`<span class="pill w">${DAYS[dow(d)]}: runs into wind-down</span>`)}
-  const head=`<div class="crow dh-row" style="--n:${n}"><div></div>${days.map(d=>`<div class="dh${+d===t0?' today':''}" data-act="goday" data-k="${dkey(d)}">${DAYS[dow(d)]}<b>${d.getDate()}</b></div>`).join('')}</div>`;
+  const head=`<div class="crow dh-row" style="--n:${n}"><div></div>${days.map(d=>`<div class="dh${+d===t0?' today':''}" data-act="goday" data-k="${dkey(d)}">${DAYS[dow(d)]}<b>${d.getDate()}</b>${isOff(d)?`<span class="hol">${esc((isOff(d).title||"Day off").slice(0,14))}</span>`:""}</div>`).join('')}</div>`;
   const dues=`<div class="crow dues" style="--n:${n}"><div class="lbl">Due</div>${days.map(d=>`<div>${dueOn(dkey(d)).map(t=>`<button class="dchip${t.done?' done':''}" data-act="task" data-id="${esc(t.id)}">${fmtT(dm(t.due))} ${esc(t.title)}${t.subject?' · '+esc(t.subject):''}</button>`).join('')}</div>`).join('')}</div>`;
   const step=VS.px*60<30?2:1,hrs=[];for(let m=Math.ceil(VS.lo/60)*60+60;m<VS.hi;m+=60*step)hrs.push(`<span style="top:${(m-VS.lo)*VS.px}px">${pad(m/60)}:00</span>`);
   return calBar()+weekStats(days)+(notes.length?`<div class="notes">${notes.join('')}</div>`:'')+
@@ -98,9 +98,9 @@ function taskCard(t){
   const over=t.due&&t.due<new Date()&&!t.done,pct=t.done?100:Math.min(100,Math.round(100*t.logged/Math.max(1,t.pred)));
   const nb=!t.done&&nextBlock(t),fac=t.pred!==t.est&&!t.done;
   let meta=t.done?(t.skipped?'Skipped':'Done · '+fmtDur(t.logged)):`${fmtDur(t.logged)} of ~${fmtDur(t.pred)}`+(fac?` <span class="dimt">(you said ${fmtDur(t.est)}, adjusted from your history)</span>`:'');
-  let plan='';if(!t.done){if(t.fixed)plan=`Fixed: ${DAYS[dow(parseD(t.fixed.k))]} ${fmtT(t.fixed.s)}`;else if(t.short)plan=`Needs ${fmtDur(t.short)} more than your free time before the deadline`;else if(nb)plan=`Next session ${+nb.d===+sod(new Date())?'today':DAYS[dow(nb.d)]} ${fmtT(nb.b.s)}`}
+  let plan='';if(!t.done){if(t.fixed){const fb=dayFixed(parseD(t.fixed.k)).B.find(x=>x.task&&x.task.id===t.id);plan=`${t.routine?'Today':'Fixed: '+DAYS[dow(parseD(t.fixed.k))]} ${fb?fmtT(fb.s)+'–'+fmtT(fb.e):''}`}else if(t.short)plan=`Needs ${fmtDur(t.short)} more than your free time before the deadline`;else if(nb)plan=`Next session ${+nb.d===+sod(new Date())?'today':DAYS[dow(nb.d)]} ${fmtT(nb.b.s)}`}
   return`<div class="tc${t.run?' running':''}${t.short?' risk':''}${over?' over':''}${t.done?' done':''}">
-  <div class="tct"><span class="tag">${esc(t.subject||'Personal')}</span><span class="due${over?' over':''}">${relDue(t.due)}</span></div>
+  <div class="tct"><span class="tag">${esc(t.subject||'Personal')}</span><span class="due${over?' over':''}">${t.routine?'Daily routine':relDue(t.due)}</span></div>
   <button class="tt" data-act="task" data-id="${esc(t.id)}">${esc(t.title)}${t.topic?`<span class="small muted" style="display:block;font-weight:400">${esc(t.topic)}</span>`:''}</button>
   <div class="bar"><i style="width:${pct}%"></i></div>
   <div class="tm">${meta}</div>${plan?`<div class="tm${t.short?' w':''}">${plan}</div>`:''}
@@ -108,7 +108,7 @@ function taskCard(t){
 function groupHtml(title,list,emptyTxt){return`<div class="grp"><span>${title}</span><span>${list.length||''}</span></div>`+(list.length?list.map(taskCard).join(''):(emptyTxt?`<div class="empty">${emptyTxt}</div>`:''))}
 function viewSide(){
   const f=UI.filter,now=new Date(),t0=sod(now),wk=addD(t0,7),lim=addD(t0,36);
-  const Ls=TASKS.filter(t=>(f==='all'||t.cat===f)&&!t.skipped);
+  const Ls=TASKS.filter(t=>(f==='all'||t.cat===f)&&!t.skipped&&(!t.routine||t.rday===dkey(now)));
   const open=Ls.filter(t=>!t.done&&(!t.due||t.due<lim)).sort(byDue);
   const att=open.filter(t=>(t.due&&t.due<now)||t.short),soon=open.filter(t=>!att.includes(t)&&t.due&&t.due<wk),later=open.filter(t=>!att.includes(t)&&!soon.includes(t));
   const done=Ls.filter(t=>t.done&&t.doneAt>=dkey(addD(t0,-4))).sort((a,b)=>b.doneAt.localeCompare(a.doneAt)).slice(0,5);
@@ -130,21 +130,23 @@ VIEWS.timetable=()=>{
   const evs=items('event').sort((a,b)=>a.date.localeCompare(b.date));
   return`<div class="pg"><div class="ph"><div><h1>Monthly plan</h1><p class="muted small">Your recurring timetable. Cadence asks you to review it at the start of each month and checks weekly for changes. Edits apply immediately.</p></div><div class="acts" style="margin:0"><button class="btn" data-act="weekly">Weekly check</button><button class="btn p" data-act="addclass">+ Add class</button></div></div>
   <div class="card"><h3>Semester</h3><div class="fg" style="margin-top:10px"><label class="f">Starts<input type="date" data-set="semStart" value="${esc(ST.semStart)}"></label><label class="f">Ends<input type="date" data-set="semEnd" value="${esc(ST.semEnd)}"></label><label class="f">Week 1 is<select data-set="firstOdd" data-bool="1"><option value="true"${ST.firstOdd?' selected':''}>odd · nieparzysty</option><option value="false"${!ST.firstOdd?' selected':''}>even · parzysty</option></select></label></div><p class="small muted">This week is week ${weekNo(new Date())}, an <b style="color:var(--acc2)">${parity(new Date())}</b> week. If that's wrong, flip "Week 1 is".</p></div>
-  <div class="card"><div class="ph"><div><h3>Breaks &amp; holidays</h3><p class="small muted" style="margin:2px 0 0">No classes on these days, and no class-based deadlines either.</p></div><button class="btn sm" data-act="addbrk">+ Break</button></div>${items('brk').sort((a,b)=>a.from.localeCompare(b.from)).map(b=>`<div class="kv"><span>${esc(b.title||'Break')} <span class="small muted">· ${esc(b.from)} → ${esc(b.to)}</span></span><button class="btn sm g" data-act="delbrk" data-id="${b.id}">Remove</button></div>`).join('')||'<p class="small dimt">None yet. Add your winter break, e.g. 22 Dec → 6 Jan.</p>'}</div>
+  <div class="card"><div class="ph"><div><h3>Breaks &amp; holidays</h3><p class="small muted" style="margin:2px 0 0"><b>Breaks</b> cancel classes but still plan study. <b>Days off</b> plan nothing at all: no classes, study or routines.</p></div><div class="acts" style="margin:0"><button class="btn sm" data-act="addbrk">+ Break</button><button class="btn sm" data-act="addbrk" data-off="1">+ Day off</button><button class="btn sm g" data-act="plhol">Add Polish public holidays</button></div></div>${items('brk').filter(b=>b.to>=dkey(addD(new Date(),-1))).sort((a,b)=>a.from.localeCompare(b.from)).map(b=>`<div class="kv"><span>${esc(b.title||'Break')} <span class="small muted">· ${esc(b.from)}${b.to!==b.from?' → '+esc(b.to):''}</span> ${b.off?'<span class="pill">day off</span>':'<span class="pill w">no classes</span>'}</span><button class="btn sm g" data-act="delbrk" data-id="${b.id}">Remove</button></div>`).join('')||'<p class="small dimt">None yet. Add your winter break, or Christmas as days off.</p>'}</div>
   ${groups.map(g=>`<div class="card" style="padding:0"><div style="padding:12px 14px;border-bottom:1px solid var(--ln)"><h3>${g.n}</h3></div>${g.l.length?g.l.map(c=>`<div class="row"><span class="tm2">${esc(c.start)}–${esc(c.end)}</span><div><b>${esc(c.subject)}</b><div class="small muted">${TYPES[c.type]||esc(c.type)} · ${esc(c.room||'no room')}${c.parity!=='all'?` · <span class="pill">${c.parity} weeks</span>`:''}${c.campus===false?' · online':''}</div></div><button class="btn sm g" data-act="editclass" data-id="${c.id}">Edit</button></div>`).join(''):`<div class="row"><span class="tm2"></span><span class="small dimt">No classes</span></div>`}</div>`).join('')}
   <div class="card"><div class="ph"><h3>Personal events (fixed time)</h3><button class="btn sm" data-act="addevent">+ Event</button></div>${evs.length?evs.map(e=>`<div class="kv"><span>${esc(e.title)} <span class="muted small">· ${e.repeat?'every '+DAYL[dow(parseD(e.date))]:esc(e.date)} ${esc(e.start)}–${esc(e.end)}${e.campus?' · on campus':''}</span></span><button class="btn sm g" data-act="editevent" data-id="${e.id}">Edit</button></div>`).join(''):`<p class="small dimt">Things like gym, work shifts or meetings. They block time and can add a commute.</p>`}</div>
   <div class="card"><h3>Upcoming cancellations</h3>${exc.length?exc.map(x=>{const c=live(x.ref);return`<div class="kv"><span>${esc(x.date)} · ${esc(c?c.subject||c.title:'Removed item')}</span><button class="btn sm g" data-act="unexc" data-id="${x.id}">Restore</button></div>`}).join(''):`<p class="small dimt">None. Cancel a single class from the calendar or in the weekly check.</p>`}</div>
   ${S.preset?`<div><button class="btn g" data-act="reimport">Re-add classes from the timetable in your data file</button></div>`:''}</div>`};
-function subjects(){const s=new Set();items('class').forEach(c=>s.add(c.subject));items('req').forEach(r=>s.add(r.subject));items('task').forEach(t=>t.subject&&s.add(t.subject));return[...s].filter(Boolean).sort((a,b)=>a.localeCompare(b))}
+function subjects(){const s=new Set();items('class').forEach(c=>s.add(c.subject));items('req').forEach(r=>s.add(r.subject));items('task').forEach(t=>t.subject&&s.add(t.subject));return[...s].filter(x=>x&&!isProj(x)).sort((a,b)=>a.localeCompare(b))}
+const projects=()=>items('proj').sort((a,b)=>a.name.localeCompare(b.name));
 function reqDesc(r){if(r.rec==='before')return`Before each ${(TYPES[r.classType]||'class').toLowerCase()}, due when it starts · can start up to ${+r.dueDays||7} days ahead`;if(r.rec==='weekly')return`Every ${DAYL[+r.weekday]}, due ${esc(r.dueTime||'23:59')}`;if(r.rec==='once')return`Due ${esc(r.date||'?')} ${esc(r.dueTime||'23:59')}`;
   return`After each ${(TYPES[r.classType]||'class').toLowerCase()}, due ${r.dueMode==='days'?`${+r.dueDays||7} days later at ${esc(r.dueTime||'23:59')}`:'before the next one'}`}
 VIEWS.tasks=()=>{
   const f=UI.tfilter,now=new Date();
-  let l=TASKS.filter(t=>!t.skipped);
+  let l=TASKS.filter(t=>!t.skipped&&(!t.routine||t.rday===dkey(now)));
   if(f==='open')l=l.filter(t=>!t.done);else if(f==='done')l=l.filter(t=>t.done);else if(f==='personal')l=l.filter(t=>t.cat==='personal'&&!t.done);else if(f==='academic')l=l.filter(t=>t.cat==='academic'&&!t.done);
   l.sort(f==='done'?(a,b)=>b.doneAt.localeCompare(a.doneAt):byDue);
   const over=l.filter(t=>!t.done&&t.due&&t.due<now),rest=l.filter(t=>!over.includes(t));
-  return`<div class="pg"><div class="ph"><div><h1>Tasks</h1><p class="muted small">Coursework appears from your subject requirements. Add your own: personal tasks get scheduled around classes, meals and sleep too.</p></div><div class="acts" style="margin:0"><button class="btn" data-act="addevent">+ Fixed event</button><button class="btn p" data-act="newtask">+ Task</button></div></div>
+  return`<div class="pg"><div class="ph"><div><h1>Tasks</h1><p class="muted small">Coursework appears from your subject requirements. Add your own: personal tasks get scheduled around classes, meals and sleep too.</p></div><div class="acts" style="margin:0"><button class="btn" data-act="addevent">+ Fixed event</button><button class="btn" data-act="addrtn">+ Daily routine</button><button class="btn p" data-act="newtask">+ Task</button></div></div>
+  ${routinesCard()}
   <div class="seg">${[['open','Open'],['academic','Academic'],['personal','Personal'],['done','Done']].map(([k,n])=>`<button data-act="tfilter" data-f="${k}" class="${f===k?'on':''}">${n}</button>`).join('')}</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;align-items:start">${over.map(taskCard).join('')}${rest.map(taskCard).join('')||'<div class="empty">Nothing here.</div>'}</div></div>`};
 VIEWS.prefs=()=>{

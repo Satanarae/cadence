@@ -27,6 +27,7 @@ function noteHabit(t,at){if(!t||!t.req)return;const r=live(t.req);if(!r)return;c
       put(t.req,{...r,prefAsked:true})}}}
 
 /* ============ calendar model ============ */
+function isOff(d){const k=dkey(d);return items('brk').find(b=>b.off&&k>=b.from&&k<=b.to)}
 function inBreak(d){const k=dkey(d);return items('brk').find(b=>k>=b.from&&k<=b.to)}
 function inSem(d){return d>=parseD(ST.semStart)&&d<=parseD(ST.semEnd)}
 function weekNo(d){return Math.round((monday(d)-monday(parseD(ST.semStart)))/864e5/7)+1}
@@ -60,12 +61,20 @@ function collect(){
   const out=[],now=new Date();MATD={};
   for(const m of items('mat'))if(m.date)MATD[m.subject+'|'+m.date]=m;
   const matFor=(sj,k)=>MATD[sj+'|'+k];
-  for(const t of items('task')){const cat=t.subject?'academic':'personal';
+  for(const t of items('task')){const cat=t.subject&&!isProj(t.subject)?'academic':'personal';
     out.push({id:t.id,src:'task',title:t.title||'Untitled',subject:t.subject||'',cat,due:t.dueDate?dueAt(t.dueDate,t.dueTime):null,est:+t.est||30,logged:+t.logged||0,run:+t.startedAt||0,done:!!t.done,doneAt:t.doneAt||'',pri:+t.pri||2,
       fixed:t.fixedDate&&t.fixedStart?{k:t.fixedDate,s:toMin(t.fixedStart)}:null,keys:t.subject?['st:'+t.subject+'|task','subj:'+t.subject]:['cat:personal'],note:t.note||''})}
   for(const r of items('req'))for(const i of instances(r)){const st=live(i.id)||{},mk=i.before?dkey(i.due):i.from&&i.from.k,mt=mk&&matFor(r.subject,mk);
     out.push({id:i.id,src:'inst',req:r.id,title:r.title,topic:mt?mt.title:'',subject:r.subject,cat:'academic',due:i.due,from:i.from,est:+(st.est||r.est)||60,logged:+st.logged||0,run:+st.startedAt||0,done:!!st.done,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:2,fixed:null,
       keys:['req:'+r.id,'st:'+r.subject+'|'+(r.type||'other'),'subj:'+r.subject]})}
+  /* Daily routines: one task per scheduled day. Anchored ones (morning / evening / set time) sit at a fixed spot;
+     "any time" ones float within their day like other work. Nothing is generated on days off. */
+  {const t0=sod(now),tk=dkey(t0);for(const r of items('rtn')){const days=(r.days&&r.days.length?r.days:[0,1,2,3,4,5,6]).map(Number),anc=r.anchor||'morning',sj=r.subject||'';
+    for(let i=-7;i<=20;i++){const d=addD(t0,i),k=dkey(d);if(!days.includes(dow(d))||(r.from&&k<r.from)||isOff(d))continue;
+      const id='rt_'+r.id+'_'+k.replace(/-/g,''),st=live(id)||{},tm=toMin(r.time||'08:00');
+      out.push({id,src:'inst',routine:r.id,rday:k,title:r.title,subject:sj,cat:sj&&!isProj(sj)?'academic':'personal',due:dueAt(k,anc==='time'?fmtT(Math.min(1439,tm+(+r.dur||30))):'23:59'),
+        from:anc==='any'?{k,end:0}:null,est:+(st.est||r.dur)||30,logged:+st.logged||0,run:+st.startedAt||0,done:!!st.done,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:2,
+        fixed:anc==='any'?null:{k,s:anc==='time'?tm:null,anchor:anc},hideDue:true,keys:['rt:'+r.id,...(sj?['subj:'+sj]:['cat:personal'])]})}}}
   for(const g of items('grade')){if(!g.date||!(+g.prep>0))continue;const id='p_'+g.id,st=live(id)||{},due=dueAt(g.date,g.time||'09:00');
     out.push({id,src:'inst',grade:g.id,title:'Prep: '+g.title,subject:g.subject,cat:'academic',due,from:null,est:+(st.est||g.prep)||120,logged:+st.logged||0,run:+st.startedAt||0,
       done:!!st.done||due<now,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:3,fixed:null,hideDue:true,keys:['st:'+g.subject+'|exam','subj:'+g.subject]})}
@@ -77,7 +86,8 @@ function dayFixed(d){
   const B=[];
   for(const c of classesOn(d))B.push({t:'class',c,s:toMin(c.start),e:toMin(c.end),campus:c.campus!==false});
   for(const ev of eventsOn(d))B.push({t:'event',ev,s:toMin(ev.start),e:Math.max(toMin(ev.end),toMin(ev.start)+15),campus:!!ev.campus});
-  for(const t of TASKS)if(t.fixed&&t.fixed.k===k)B.push({t:'ptask',task:t,s:t.fixed.s,e:t.fixed.s+t.pred,campus:false,fixed:true});
+  for(const t of TASKS)if(t.fixed&&t.fixed.k===k&&t.fixed.s!=null)B.push({t:'ptask',task:t,s:t.fixed.s,e:t.fixed.s+t.pred,campus:false,fixed:true});
+  const mR=TASKS.filter(t=>t.fixed&&t.fixed.k===k&&t.fixed.anchor==='morning'),mDur=mR.reduce((a,t)=>a+t.pred,0),eR=TASKS.filter(t=>t.fixed&&t.fixed.k===k&&t.fixed.anchor==='evening');
   const camp=B.filter(b=>b.campus).sort((a,b)=>a.s-b.s),cm=dur('commute',ST.commute,k),gaps=[];
   if(camp.length){
     B.push({t:'commute',key:'commute',s:camp[0].s-cm,e:camp[0].s,dir:'to campus'});let end=camp[0].e;
@@ -89,12 +99,14 @@ function dayFixed(d){
   }
   const mor=dur('morning',ST.morning,k),bf=dur('breakfast',ST.breakfast,k),wd=dur('winddown',ST.windDown,k);
   let wake=toMin(ST.wake),early=false;const first=Math.min(Infinity,...B.map(b=>b.s));
-  if(first<wake+mor+bf){wake=Math.max(0,first-mor-bf);early=true}
+  if(first<wake+mor+mDur+bf){wake=Math.max(0,first-mor-mDur-bf);early=true}
   let bed=toMin(ST.bed);if(bed<=toMin(ST.wake))bed+=1440;
   const windS=Math.min(bed-wd,1440),late=B.some(b=>b.e>windS);
   B.push({t:'routine',key:'morning',s:wake,e:wake+mor,label:'Get ready'});
+  {let mt=wake+mor;for(const t of mR){B.push({t:'ptask',task:t,s:mt,e:mt+t.pred,campus:false,fixed:true,rt:true});mt+=t.pred}
+   let et=windS;for(const t of[...eR].reverse()){et-=t.pred;B.push({t:'ptask',task:t,s:et,e:et+t.pred,campus:false,fixed:true,rt:true})}}
   if(windS<1440)B.push({t:'routine',key:'winddown',s:windS,e:Math.min(bed,1440),label:'Wind down'});
-  const readyEnd=wake+mor+bf,isToday=k===dkey(new Date()),n=nowMin();
+  const readyEnd=wake+mor+mDur+bf,isToday=k===dkey(new Date()),n=nowMin();
   /* Meals float: until you log one ("Just ate"), an uneaten meal whose planned time has passed moves to the next free slot,
      as long as its window is open. A logged meal stays where you ate it. */
   const free=(t,q)=>!B.some(b=>b.s<t+q&&b.e>t);
@@ -110,12 +122,12 @@ function dayFixed(d){
       if(ft==null){ft=firstFree(f0,hi,Math.min(dd,20));fq=Math.min(dd,20)}
       B.push(ft!=null?{t:'meal',key,s:ft,e:ft+fq,label,floating:true,wlo,whi}:{t:'meal',key,s:f0,e:f0+15,label,clash:true,floating:true,wlo,whi});return}
     if(t!=null)B.push({t:'meal',key,s:t,e:t+q,label:lab,quick:q<dd,wlo,whi});else B.push({t:'meal',key,s:p,e:p+15,label,clash:true,wlo,whi})};
-  meal('breakfast',fmtT(wake+mor),bf,'Breakfast',wake+mor,wake+mor+180);
+  meal('breakfast',fmtT(wake+mor+mDur),bf,'Breakfast',wake+mor+mDur,wake+mor+mDur+180);
   const lp=toMin(ST.lunch),dp=toMin(ST.dinner);
   meal('lunch',ST.lunch,dur('lunch',ST.lunchDur,k),'Lunch',Math.max(readyEnd,lp-90),lp+180);
   meal('dinner',ST.dinner,dur('dinner',ST.dinnerDur,k),'Dinner',Math.max(readyEnd,dp-90),dp+180);
   const sleep=[{s:0,e:wake}];if(bed<1440)sleep.push({s:bed,e:1440});
-  const res={k,B,sleep,wake,readyEnd,windS,early,late,cm,gaps};FC.set(k,res);return res;
+  const res={k,B,sleep,wake,readyEnd,windS,early,late,cm,gaps,off:isOff(d)};FC.set(k,res);return res;
 }
 /* Meals you've logged, and when you usually eat (learned, used to shift the planned time) */
 const ateId=(k,key)=>'ate_'+k.replace(/-/g,'')+'_'+key;
@@ -140,14 +152,14 @@ function freeSlots(F,from){
 }
 function allocate(){
   const now=new Date(),t0=sod(now),H=21,days=[];
-  for(let i=0;i<H;i++){const d=addD(t0,i),F=dayFixed(d);days.push({d,k:F.k,free:freeSlots(F,i===0?Math.ceil((nowMin()+5)/5)*5:0),used:0,study:[]})}
+  for(let i=0;i<H;i++){const d=addD(t0,i),F=dayFixed(d);days.push({d,k:F.k,free:isOff(d)?[]:freeSlots(F,i===0?Math.ceil((nowMin()+5)/5)*5:0),used:0,study:[]})}
   const end=addD(t0,H),n0=nowMin(),d0=days[0],pinned={},prev=PLAN.get(d0.k);
   const pins=[];
   for(const t of TASKS)if(t.run&&!t.done&&dkey(new Date(t.run))===d0.k){const s=dm(new Date(t.run));const pe=s+Math.min(ST.focusMax,Math.max(t.left,15));pins.push({t,s,e:Math.max(n0+5,pe),pe})}
   if(prev)for(const b of prev.study){const t=TMAP[b.task.id];if(t&&!t.done&&!t.run&&b.s<=n0+10&&b.e>n0&&!pins.some(p=>p.t.id===t.id))pins.push({t,s:b.s,e:b.e})}
   for(const p of pins){d0.study.push({t:p.t.cat==='academic'?'study':'ptask',task:p.t,s:p.s,e:p.e,pe:p.pe,run:!!p.t.run});pinned[p.t.id]=(pinned[p.t.id]||0)+(p.e-Math.max(p.s,n0));if(p.t.cat==='academic')d0.used+=p.e-p.s;
     const be=p.e+ST.breakMin,nf=[];for(const x of d0.free){if(be<=x.s||p.s>=x.e){nf.push(x);continue}if(p.s>x.s)nf.push({s:x.s,e:p.s});if(be<x.e)nf.push({s:be,e:x.e})}d0.free=nf.filter(x=>x.e-x.s>=20)}
-  const open=TASKS.filter(t=>!t.done&&!t.fixed&&t.left>=5).map(t=>({t,eff:!t.due?end:t.due<now?addD(t0,2):t.due})).sort((a,b)=>a.eff-b.eff||b.t.pri-a.t.pri);
+  const open=TASKS.filter(t=>!t.done&&!t.fixed&&t.left>=5&&!(t.routine&&t.rday<d0.k)).map(t=>({t,eff:!t.due?end:t.due<now?addD(t0,2):t.due})).sort((a,b)=>a.eff-b.eff||b.t.pri-a.t.pri);
   const WIN={morning:[0,720],afternoon:[720,1020],evening:[1020,1440]};
   for(const x of open){const t=x.t;let rem=Math.max(0,Math.ceil(t.left/5)*5-(pinned[t.id]||0));const effK=dkey(x.eff),effD=sod(x.eff);
     const rq=t.req?live(t.req):null,pd=rq&&rq.prefDays&&rq.prefDays.length?new Set(rq.prefDays.map(Number)):null,strict=!!(pd&&rq.prefStrict),win=rq&&WIN[rq.prefTime];
@@ -167,7 +179,7 @@ function allocate(){
   PLAN=new Map(days.map(x=>[x.k,x]));
 }
 function refresh(){
-  ST={...DEF,...(live('settings')||{})};FC.clear();OC.clear();
+  ST={...DEF,...(live('settings')||{})};FC.clear();OC.clear();PROJS=new Set(items('proj').map(p=>p.name));WSC=null;migrateWork();
   TASKS=collect();TMAP={};DUE={};
   for(const t of TASKS){TMAP[t.id]=t;if(t.due&&!t.hideDue){const k=dkey(t.due);(DUE[k]=DUE[k]||[]).push(t)}}
   for(const g of items('grade')){if(!g.date)continue;const due=dueAt(g.date,g.time||'09:00'),k=g.date;

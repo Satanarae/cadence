@@ -1,6 +1,6 @@
 /* Cadence · core.js · Helpers, constants, themes and local state. */
 'use strict';
-const APP_VERSION='2026.12.20-1';
+const APP_VERSION='2026.12.21-1';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -48,6 +48,7 @@ const curWeek=()=>dkey(monday(new Date()));
 const LS='cadence.state.v1',LSC='cadence.sync.v1',LST='cadence.trip.v1';
 const DEF={kind:'settings',onboarded:false,wake:'07:00',bed:'23:30',morning:40,breakfast:20,lunch:'13:30',lunchDur:35,dinner:'19:00',dinnerDur:35,windDown:30,commute:30,focusMax:90,breakMin:10,dailyCap:300,homeAuto:120,semStart:'2026-10-01',semEnd:'2027-02-01',firstOdd:true,loc:null,places:{},lastMonth:'',lastWeek:''};
 let S={items:{},preset:null};
+let PROJS=new Set();const isProj=n=>!!n&&PROJS.has(n);
 let ST={...DEF},TASKS=[],TMAP={},DUE={},PLAN=new Map(),REG={},MATD={};
 const FC=new Map(),OC=new Map();
 const UI={tab:'calendar',view:innerWidth<760?'day':'week',anchor:sod(new Date()),filter:'all',tfilter:'open'};

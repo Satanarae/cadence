@@ -4,30 +4,42 @@
      p: the study plan for that day, as it stood before the day began   [[start, end, task id, title, subject], …]
    Comparing the two shows when you work best and where plans didn't work out. All local math. */
 'use strict';
-const wid=k=>'w_'+k.replace(/-/g,'');
-const workRec=k=>live(wid(k))||{kind:'work',date:k,s:[],p:null};
+/* Storage (safe across devices: nothing here is ever rewritten by another device's plan):
+     ws_<date>_<start>_<end>_<task>   one record per finished work session
+     wp_<date>                        that day's study plan, as it stood before the day began */
+const k8=k=>k.replace(/-/g,'');
+const h32=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))|0;return(h>>>0).toString(36)};
+const wsId=(k,a,b,i)=>`ws_${k8(k)}_${a}_${b}_${h32(i)}`,wpId=k=>'wp_'+k8(k);
+let WSC=null;
+function wsDay(k){if(!WSC){WSC={};for(const x of items('ws'))(WSC[x.date]=WSC[x.date]||[]).push(x);for(const d in WSC)WSC[d].sort((a,b)=>a.a-b.a)}return WSC[k]||[]}
+const wpDay=k=>live(wpId(k));
 const ov=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
+/* One-time move from the old one-record-per-day format (w_YYYYMMDD). Ids are deterministic, so two devices migrating
+   the same day produce the same records instead of duplicates. */
+function migrateWork(){const old=Object.entries(S.items).filter(([id,v])=>id.startsWith('w_')&&v&&!v.del&&v.kind==='work');if(!old.length)return;
+  QUIET=true;for(const[id,r]of old){const k=r.date;for(const x of r.s||[])put(wsId(k,x.a,x.b,x.i),{kind:'ws',date:k,i:x.i,t:x.t,j:x.j,a:x.a,b:x.b,h:x.h});
+    if(r.p&&!live(wpId(k)))put(wpId(k),{kind:'wplan',date:k,p:r.p,pt:r.pt||Date.now()});del(id)}QUIET=false;WSC=null}
 
 /* ---------- recording ---------- */
 function recordWork(t,startMs,endMs,how){
   let a=new Date(startMs);const e=new Date(endMs);if(!t||e-a<60000)return;
-  while(a<e){const k=dkey(a),next=addD(sod(a),1),b=e<next?e:next,r=clone(workRec(k));
-    r.s=[...(r.s||[]),{i:t.id,t:String(t.title).slice(0,60),j:t.subject||'',a:dm(a),b:b<next?dm(b):1440,h:how}].slice(-80);
-    put(wid(k),r);a=b}
-}
+  while(a<e){const k=dkey(a),next=addD(sod(a),1),b=e<next?e:next,A=dm(a),B=b<next?dm(b):1440;
+    put(wsId(k,A,B,t.id),{kind:'ws',date:k,i:t.id,t:String(t.title).slice(0,60),j:t.subject||'',a:A,b:B,h:how});a=b}
+  WSC=null}
 /* Keep tomorrow's planned blocks, as they stand the evening before, so a missed plan can be seen afterwards. */
 function snapPlans(){
   if(!ST.onboarded)return;const t0=sod(new Date()),today=dkey(t0),tom=dkey(addD(t0,1)),now=Date.now(),w=[];
   const pl=k=>{const P=PLAN.get(k);return P?P.study.map(b=>[b.s,b.e,b.task.id,String(b.task.title).slice(0,40),b.task.subject||'']):[]};
-  const r1=workRec(tom),p1=pl(tom);if(JSON.stringify(r1.p)!==JSON.stringify(p1)&&(!r1.pt||now-r1.pt>30*60000))w.push([tom,{...r1,p:p1,pt:now}]);
-  const r0=workRec(today);if(r0.p==null)w.push([today,{...r0,p:pl(today),pt:now}]);
-  if(w.length)setTimeout(()=>{QUIET=true;for(const[k,r]of w)put(wid(k),r);QUIET=false},0);
+  const r1=wpDay(tom),p1=pl(tom);if((!r1||JSON.stringify(r1.p)!==JSON.stringify(p1))&&(!r1||!r1.pt||now-r1.pt>30*60000))w.push([tom,p1]);
+  if(!wpDay(today))w.push([today,pl(today)]);
+  if(w.length)setTimeout(()=>{QUIET=true;for(const[k,p]of w)put(wpId(k),{kind:'wplan',date:k,p,pt:now});QUIET=false},0);
 }
-/* Calendar: finished work and missed plans on past (and earlier today) */
+/* Calendar: finished work and missed plans on past days (and earlier today) */
 function workBlocks(k){
-  const r=live(wid(k));if(!r)return[];const out=[],today=dkey(new Date()),cut=k<today?1440:k===today?nowMin():-1,S=r.s||[];
-  S.forEach((x,i)=>out.push({t:'work',wi:i,s:x.a,e:Math.max(x.b,x.a+10),task:{id:x.i,title:x.t,subject:x.j},how:x.h}));
-  (r.p||[]).forEach((p,i)=>{const[s,e,id,title,subj]=p;if(e>cut)return;const done=S.reduce((a,x)=>a+ov(s,e,x.a,x.b),0);
+  const S=wsDay(k),P=wpDay(k)?.p||[];if(!S.length&&!P.length)return[];
+  const out=[],today=dkey(new Date()),cut=k<today?1440:k===today?nowMin():-1;
+  S.forEach(x=>out.push({t:'work',wsid:x.id,s:x.a,e:Math.max(x.b,x.a+10),task:{id:x.i,title:x.t,subject:x.j},how:x.h}));
+  P.forEach((p,i)=>{const[s,e,id,title,subj]=p;if(e>cut)return;const done=S.reduce((a,x)=>a+ov(s,e,x.a,x.b),0);
     if(done<(e-s)/2)out.push({t:'miss',pi:i,s,e,task:{id,title,subject:subj}})});
   return out;
 }
@@ -35,8 +47,8 @@ function workBlocks(k){
 /* ---------- analysis ---------- */
 function analyse(days){
   const t0=sod(new Date()),res={days:[],heat:[...Array(7)].map(()=>Array(24).fill(0)),miss:[...Array(7)].map(()=>Array(24).fill(0)),plan:[...Array(7)].map(()=>Array(24).fill(0)),subj:{},done:0,planned:0,dowDone:Array(7).fill(0),dowN:Array(7).fill(0)};
-  let first=days-1;while(first>0&&!live(wid(dkey(addD(t0,-first)))))first--;
-  for(let i=first;i>=0;i--){const d=addD(t0,-i),k=dkey(d),r=live(wid(k)),w=dow(d),S=r?.s||[],P=r?.p||[];
+  let first=days-1;const has=k=>wsDay(k).length||wpDay(k);while(first>0&&!has(dkey(addD(t0,-first))))first--;
+  for(let i=first;i>=0;i--){const d=addD(t0,-i),k=dkey(d),w=dow(d),S=wsDay(k),P=wpDay(k)?.p||[];
     let done=0,plan=0;
     for(const x of S){done+=x.b-x.a;res.subj[x.j||'Personal']=(res.subj[x.j||'Personal']||0)+(x.b-x.a);for(let h=Math.floor(x.a/60);h*60<x.b&&h<24;h++)res.heat[w][h]+=ov(h*60,h*60+60,x.a,x.b)}
     const cut=i>0?1440:nowMin();
@@ -93,7 +105,7 @@ VIEWS.insights=()=>{
 /* ---------- dialogs + actions ---------- */
 function workModal(k,b){const d=parseD(k),dl=`${DAYL[dow(d)]}, ${d.getDate()} ${MON[d.getMonth()]}`,t=b.task;
   if(b.t==='work'){openModal(`<h2>${esc(t.title)}</h2><p class="muted">${esc(t.subject||'Personal')} · ${dl}<br>Done ${fmtT(b.s)}–${fmtT(b.e)} (${fmtDur(b.e-b.s)})${b.how==='timer'?' · timed':b.how==='log'?' · logged':''}</p>
-    <div class="acts"><button class="btn d" data-act="rmwork" data-k="${k}" data-i="${b.wi}">Remove from history</button><span class="sp"></span>${TMAP[t.id]?`<button class="btn" data-act="task" data-id="${esc(t.id)}">Open task</button>`:''}<button class="btn p" data-act="close">OK</button></div>
+    <div class="acts"><button class="btn d" data-act="rmwork" data-id="${b.wsid}">Remove from history</button><span class="sp"></span>${TMAP[t.id]?`<button class="btn" data-act="task" data-id="${esc(t.id)}">Open task</button>`:''}<button class="btn p" data-act="close">OK</button></div>
     <p class="small dimt">Removing it only changes the history and insights, not the time logged on the task.</p>`);return}
   openModal(`<h2>Planned, not done</h2><p class="muted">${esc(t.title)} · ${esc(t.subject||'Personal')}<br>${dl} · ${fmtT(b.s)}–${fmtT(b.e)} (${fmtDur(b.e-b.s)})</p>
   <p class="small muted">If you did it but didn't track it, record it so your insights stay right.</p>
@@ -101,8 +113,8 @@ function workModal(k,b){const d=parseD(k),dl=`${DAYL[dow(d)]}, ${d.getDate()} ${
 Object.assign(ACT,{
   irange:b=>{UI.irange=+b.dataset.n;render()},
   imode:b=>{UI.imode=b.dataset.m;render()},
-  rmwork:b=>{const k=b.dataset.k,r=clone(workRec(k));r.s.splice(+b.dataset.i,1);put(wid(k),r);closeModal()},
-  rmmiss:b=>{const k=b.dataset.k,r=clone(workRec(k));(r.p||[]).splice(+b.dataset.i,1);put(wid(k),r);closeModal()},
+  rmwork:b=>{del(b.dataset.id);WSC=null;closeModal()},
+  rmmiss:b=>{const k=b.dataset.k,r=clone(wpDay(k)||{kind:'wplan',date:k,p:[]});(r.p||[]).splice(+b.dataset.i,1);put(wpId(k),r);closeModal()},
   didmiss:b=>{const k=b.dataset.k,s=+b.dataset.s,e=+b.dataset.e,d=parseD(k),t=TMAP[b.dataset.id]||{id:b.dataset.id,title:b.dataset.t,subject:b.dataset.j};
     closeModal();QUIET=true;if(TMAP[t.id]&&!TMAP[t.id].done)setTask(t.id,{logged:TMAP[t.id].logged+(e-s)});
     recordWork(t,+d+s*60000,+d+e*60000,'log');QUIET=false;refresh();toast('Recorded '+fmtDur(e-s)+' on '+t.title+'.')},

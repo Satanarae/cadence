@@ -6,7 +6,7 @@
 'use strict';
 let CFG=lsGet(LSC);
 const SY={state:CFG?.token?'busy':'local',dirty:false,busy:false,timer:null,last:0,err:'',first:false,files:{}};
-const SUBJ_KINDS=new Set(['mat','grade']);
+const SUBJ_KINDS=new Set(['mat','grade','note']);
 const MAIN=()=>CFG?.path||'data.json';
 function slug(s){return String(s||'').replace(/ł/g,'l').replace(/Ł/g,'L').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'subject'}
 function fileOf(v){if(v&&v.del)return v.f||MAIN();return v&&SUBJ_KINDS.has(v.kind)&&v.subject?'subjects/'+slug(v.subject)+'.json':MAIN()}
@@ -28,7 +28,8 @@ function digest(items){const v=Object.values(items).filter(x=>!x.del),materials=
     (materials[f]=materials[f]||[]).push(m.mtype==='file'?`[file] ${m.title} → ${m.path}`:m.mtype==='link'?`[link] ${m.title} → ${m.link}`:(m.done?'[x] ':'[ ] ')+(m.date?m.date+' · ':'')+m.title)}
   for(const g of v.filter(x=>x.kind==='grade').sort((a,b)=>String(a.date).localeCompare(String(b.date)))){const p=TYPES[g.part]||'Other';
     (grades[p]=grades[p]||[]).push(`${g.date||'?'} · ${g.title} (${g.type||'test'})`+(g.score!==''&&g.score!=null?` · ${g.score}/${g.max}`:''))}
-  return{materials,grades}}
+  const notes={};for(const n of v.filter(x=>x.kind==='note'))(notes[n.list||'Notes']=notes[n.list||'Notes']||[]).push(n.title+(n.body?' · '+String(n.body).slice(0,80).replace(/\s+/g,' '):''));
+  return{materials,grades,notes}}
 async function syncNow(){
   if(!CFG?.token)return;if(SY.busy){SY.dirty=true;return}
   SY.busy=true;SY.since=0;setSync('busy');

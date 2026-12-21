@@ -4,6 +4,10 @@
 function setTask(id,patch){const t=TMAP[id];if(!t)return;
   if(t.src==='task')put(id,{...live(id),...patch});else put(id,{kind:'inst',...(live(id)||{}),...patch})}
 function navTo(tab){location.hash=tab}
+/* Polish public holidays (14 a year; 24 Dec since 2025). Easter by the Gregorian computus; movable feasts follow it. */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+function plHolidays(y){const E=easter(y),f=(m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+  return[[f(1,1),'New Year'],[f(1,6),'Epiphany'],[dkey(E),'Easter Sunday'],[dkey(addD(E,1)),'Easter Monday'],[f(5,1),'Labour Day'],[f(5,3),'Constitution Day'],[dkey(addD(E,49)),'Pentecost'],[dkey(addD(E,60)),'Corpus Christi'],[f(8,15),'Assumption Day'],[f(11,1),'All Saints'],[f(11,11),'Independence Day'],[f(12,24),'Christmas Eve'],[f(12,25),'Christmas Day'],[f(12,26),'Second Day of Christmas']]}
 function startTimer(id,close){const t=TMAP[id];if(!t||t.done)return;if(close)closeModal();QUIET=true;for(const o of TASKS)if(o.run&&o.id!==id)endTimer(o.id,true);setTask(id,{startedAt:Date.now()});QUIET=false;refresh();toast('Timer started: '+t.title+'.')}
 function endTimer(id,silent){const t=TMAP[id];if(!t||!t.run)return;const m=Math.max(0,Math.round((Date.now()-t.run)/60000));QUIET=true;setTask(id,{startedAt:0,logged:t.logged+(m>=1?m:0)});if(m>=1)recordWork(t,t.run,Date.now(),'timer');if(m>=10)noteHabit(t,new Date(t.run));QUIET=false;refresh();
   if(!silent)toast(m>=1?'Logged '+fmtDur(m)+' on '+t.title+'. Finished it?':'Timer stopped (under a minute, not logged).',m>=1?{label:'Mark done',fn:()=>doneModal(id)}:null)}
@@ -43,8 +47,11 @@ const ACT={
     const pdays=[...document.querySelectorAll('.daychip.on')].map(x=>+x.dataset.d);
     put(id,{...old,kind:'req',prefDays:pdays,prefTime:val('rPT')||'any',prefStrict:chk('rPS')&&pdays.length>0,subject:b.dataset.s,title:val('rT')||'Requirement',type:val('rK'),est:Math.max(5,+val('rE')||60),rec:val('rR'),classType:val('rC'),dueMode:val('rM'),dueDays:+val('rN')||7,weekday:+val('rW'),date:val('rD'),dueTime:val('rH')||'23:59'});closeModal()},
   delreq:b=>{del(b.dataset.id);closeModal()},
-  addbrk:()=>openModal(`<h2>Add a break</h2><div class="fg"><label class="f" style="grid-column:1/-1">Name<input id="kT" value="Winter break" autofocus></label><label class="f">From<input id="kF" type="date" value="${new Date().getFullYear()}-12-22"></label><label class="f">To (inclusive)<input id="kU" type="date" value="${new Date().getFullYear()+1}-01-06"></label></div><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="savebrk">Save</button></div>`),
-  savebrk:()=>{const f=val('kF'),t=val('kU');if(!f||!t||t<f){$('#kU').focus();return}put('b'+uid(),{kind:'brk',title:val('kT')||'Break',from:f,to:t});closeModal()},
+  addbrk:b=>openModal(`<h2>${b.dataset.off?'Add days off':'Add a break'}</h2><p class="small muted">${b.dataset.off?'Nothing gets planned on these days: no classes, no study sessions, no routines. Deadlines still show.':'Classes are cancelled; study sessions can still be planned.'}</p><div class="fg"><label class="f" style="grid-column:1/-1">Name<input id="kT" value="${b.dataset.off?'Christmas':'Winter break'}" autofocus></label><label class="f">From<input id="kF" type="date" value="${new Date().getFullYear()}-12-${b.dataset.off?'24':'22'}"></label><label class="f">To (inclusive)<input id="kU" type="date" value="${b.dataset.off?new Date().getFullYear()+'-12-26':(new Date().getFullYear()+1)+'-01-06'}"></label></div><label class="chk" style="grid-template-columns:auto 1fr;margin-top:8px"><input type="checkbox" id="kO"${b.dataset.off?' checked':''}><span>Day off: plan nothing on these days</span></label><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="savebrk">Save</button></div>`),
+  savebrk:()=>{const f=val('kF'),t=val('kU');if(!f||!t||t<f){$('#kU').focus();return}put('b'+uid(),{kind:'brk',title:val('kT')||'Break',from:f,to:t,off:chk('kO')});closeModal()},
+  plhol:()=>{const y0=new Date().getFullYear(),today=dkey(new Date()),have=new Set(items('brk').filter(b=>b.off).map(b=>b.from));let n=0;
+    batch(()=>{for(const y of[y0,y0+1])for(const[d,name]of plHolidays(y))if(d>=today&&!have.has(d)){put('b'+uid(),{kind:'brk',title:name,from:d,to:d,off:true,auto:'pl'});n++}});
+    toast(n?n+' public holidays added as days off.':'All upcoming public holidays are already in.')},
   delbrk:b=>del(b.dataset.id),
   theme:b=>setSettings({theme:b.dataset.v}),
   accent:b=>setSettings({accent:b.dataset.v}),

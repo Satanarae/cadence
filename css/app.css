@@ -307,3 +307,9 @@ body.fsopen{overflow:hidden}
 .b-meal.b-float{border:1px dashed var(--acc2);color:var(--ink)}
 .b-meal.b-eaten{background:color-mix(in srgb,var(--acc) 14%,var(--s2));color:var(--ink)}
 #ate{border-color:var(--acc2);color:var(--acc2)}
+/* days off, projects, notes */
+.hol{display:block;font-size:10px;font-weight:600;color:var(--acc2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col.off{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--acc) 6%,transparent) 0 8px,transparent 8px 16px)}
+.mt-note{background:color-mix(in srgb,var(--acc2) 18%,var(--s3));color:var(--ink)}
+.nrow{width:100%;text-align:left;cursor:pointer}
+.pillar>.ph h2{margin-top:2px}

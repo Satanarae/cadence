@@ -55,11 +55,15 @@ function parseList(txt){
 
 /* ---------- pages ---------- */
 VIEWS.subjects=()=>{
+  if(UI.subj&&isProj(UI.subj))return projDetail(UI.subj);
   if(UI.subj&&(subjects().includes(UI.subj)||UI.subj===GENERAL))return subjDetail(UI.subj);
   const gen=items('mat').filter(m=>m.subject===GENERAL);
   return`<div class="pg"><div class="ph"><div><h1>Subjects</h1><p class="muted small">Everything for each course in one place: requirements, time predictions, tests and grades, files and links.</p></div><div class="acts" style="margin:0"><button class="btn" data-act="newgrade">+ Test</button></div></div>
   <div class="card"><div class="ph"><div><h2>Find a file or link</h2></div></div><input id="msrch" type="search" placeholder="Search every subject's files and links…" autocomplete="off" value="${esc(UI.msq||'')}"><div id="msres">${searchHtml(UI.msq||'')}</div></div>
   <button class="card scard" data-act="opensubj" data-s="${GENERAL}"><span class="scard-h"><b>General</b><span class="pill">${gen.length} item${gen.length===1?'':'s'}</span></span><span class="small muted">Links and files not tied to one subject: USOS, e-portal, timetable, email…</span></button>
+  <div class="ph" style="margin-top:6px"><h2>Projects</h2><button class="btn sm p" data-act="newproj">+ Project</button></div>
+  <div class="sgrid">${projects().map(projCard).join('')||'<div class="card small muted">Your own projects: a home for their files, notes, deadlines and daily routines, split into pillars.</div>'}</div>
+  <div class="ph" style="margin-top:6px"><h2>Courses</h2></div>
   <div class="sgrid">${subjects().map(subjCard).join('')||'<div class="card muted">Add classes in Monthly plan first.</div>'}</div></div>`};
 function searchHtml(q){q=q.trim().toLowerCase();if(!q)return'';
   const r=items('mat').filter(m=>[m.title,m.notes,m.list,m.link,subjName(m.subject)].join(' ').toLowerCase().includes(q)).slice(0,30);
@@ -132,16 +136,16 @@ function gradeModal(id,subj,part){
   <p class="small dimt">The part decides which average it counts towards (lecture, class or lab). With prep time, Cadence schedules study sessions before the date.</p>
   <div class="acts">${id?`<button class="btn d" data-act="delgrade" data-id="${id}">Delete</button>`:''}<span class="sp"></span><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="savegrade" data-id="${id||''}">Save</button></div>`)}
 const folders=s=>[...new Set(items('mat').filter(m=>m.subject===s).map(m=>m.list).filter(Boolean))];
-const folderField=(s,v)=>`<label class="f">Folder<input id="mfF" list="mfFl" value="${esc(v||'')}" placeholder="e.g. Lectures, Labs, Exam"><datalist id="mfFl">${['Lectures','Labs','Exercises','Exam','Course pages',...folders(s)].filter((x,i,a)=>a.indexOf(x)===i).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>`;
-function filesModal(s){
+const folderField=(s,v)=>isProj(s)?`<label class="f">Pillar<select id="mfF">${pillarsOf(s).map(p=>`<option${p===v?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`:`<label class="f">Folder<input id="mfF" list="mfFl" value="${esc(v||'')}" placeholder="e.g. Lectures, Labs, Exam"><datalist id="mfFl">${['Lectures','Labs','Exercises','Exam','Course pages',...folders(s)].filter((x,i,a)=>a.indexOf(x)===i).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>`;
+function filesModal(s,f0){
   openModal(`<h2>Add files · ${esc(subjName(s))}</h2><p class="small muted">PDFs, slides, documents, images, up to 25 MB each. They're uploaded to your private data repo, under <code>subjects/${esc(slug(s))}/files/</code>.</p>
-  <div class="fg">${folderField(s,'')}<label class="f" style="grid-column:1/-1">Files<input id="mfX" type="file" multiple></label></div>
+  <div class="fg">${folderField(s,f0||'')}<label class="f" style="grid-column:1/-1">Files<input id="mfX" type="file" multiple></label></div>
   <div id="mfP" class="small muted" style="margin-top:10px"></div>
   <div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="savefiles" data-s="${esc(s)}" id="mfGo" disabled>Upload</button></div>`)}
-function linkModal(s){
+function linkModal(s,f0){
   openModal(`<h2>Add a link · ${esc(subjName(s))}</h2><div class="fg">
   <label class="f" style="grid-column:1/-1">Address<input id="mlU" type="url" placeholder="https://…" autofocus></label>
-  <label class="f">Name<input id="mlT" placeholder="e.g. Course page, Lecture recordings"></label>${folderField(s,'Course pages')}
+  <label class="f">Name<input id="mlT" placeholder="e.g. Course page, Lecture recordings"></label>${folderField(s,f0||'Course pages')}
   <label class="f" style="grid-column:1/-1">Notes<input id="mlN"></label></div>
   <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">Add several at once</summary><textarea id="mlB" rows="5" style="margin-top:8px" placeholder="Course page https://…&#10;Lab instructions https://…"></textarea><p class="small dimt">One per line: a name and an address. A CSV with title and link columns works too.</p></details>
   <div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="savelink" data-s="${esc(s)}">Add</button></div>`)}
@@ -173,8 +177,8 @@ Object.assign(ACT,{
   savegrade:b=>{const t=val('gT');if(!t){$('#gT').focus();return}const id=b.dataset.id||'g'+uid(),old=live(id)||{};
     const sc=val('gV');put(id,{...old,kind:'grade',title:t,subject:val('gS'),part:val('gR'),type:val('gK'),date:val('gD'),time:val('gH'),score:sc===''?'':+sc,max:+val('gM')||100,weight:val('gW')===''?1:+val('gW'),prep:Math.max(0,+val('gP')||0),notes:val('gN')});closeModal()},
   delgrade:b=>{del(b.dataset.id);closeModal()},
-  addfiles:b=>filesModal(b.dataset.s),
-  addlink:b=>linkModal(b.dataset.s),
+  addfiles:b=>filesModal(b.dataset.s,b.dataset.l),
+  addlink:b=>linkModal(b.dataset.s,b.dataset.l),
   savelink:b=>{const s=b.dataset.s,f=val('mfF')||'Links',bulk=parseList(val('mlB')).filter(x=>okUrl(x.link));let list=[];
     const u=val('mlU');if(u){if(!okUrl(u)){$('#mlU').focus();toast('Use a full address starting with https://');return}list.push({title:val('mlT'),link:u,notes:val('mlN')})}
     list=list.concat(bulk);if(!list.length){$('#mlU').focus();return}let o=nextOrd(s,f);
@@ -205,4 +209,78 @@ document.addEventListener('change',e=>{const el=e.target;
   if(el.id==='gR'){const k=$('#gK'),p=$('#gP');if(k)k.value={L:'lab',W:'exam',C:'colloquium',O:'other'}[el.value];if(p&&el.value==='L'&&+p.value===180)p.value=0}
   if(el.id==='mfX'){const fl=[...el.files],p=$('#mfP'),g=$('#mfGo');if(p)p.textContent=fl.length?fl.map(f=>f.name+' ('+fsize(f.size)+')').join(' · '):'';if(g){g.disabled=!fl.length;g.textContent=fl.length>1?'Upload '+fl.length+' files':'Upload'}}
   if(el.dataset.mat){const m=live(el.dataset.mat);if(m)put(el.dataset.mat,{...m,done:el.checked})}
+});
+
+/* ================= projects (your own "subjects") ================= */
+const pillarsOf=n=>{const p=items('proj').find(x=>x.name===n);return p&&p.pillars&&p.pillars.length?p.pillars:['Notes']};
+const PILLAR_TEMPLATES=[['Signal & code','Foundation & paper','Build & log'],['Plan','Build','Review'],['Research','Write','Ship']];
+const ANCHORS={morning:'First thing in the morning',evening:'Last thing before wind-down',time:'At a set time',any:'Any time that day'};
+function minsBy(subj,days){const t0=sod(new Date());let m=0;for(let i=0;i<days;i++)for(const x of wsDay(dkey(addD(t0,-i))))if(x.j===subj)m+=x.b-x.a;return m}
+function streak(r){const t0=sod(new Date()),days=(r.days&&r.days.length?r.days:[0,1,2,3,4,5,6]).map(Number);let n=0;
+  for(let i=0;i<90;i++){const d=addD(t0,-i),k=dkey(d);if(!days.includes(dow(d))||isOff(d)||(r.from&&k<r.from))continue;const st=live('rt_'+r.id+'_'+k8(k));
+    if(st&&st.done&&!st.skipped)n++;else if(i===0)continue;else break}return n}
+function rtnDesc(r){const days=(r.days&&r.days.length?r.days:[0,1,2,3,4,5,6]).map(Number);
+  return`${fmtDur(+r.dur||30)} · ${r.anchor==='time'?'at '+esc(r.time||'08:00'):(ANCHORS[r.anchor||'morning']||'').toLowerCase()} · ${days.length===7?'every day':days.length===5&&!days.includes(5)&&!days.includes(6)?'weekdays':days.map(d=>DAYS[d]).join(', ')}`}
+function rtnRow(r){const st=streak(r);return`<div class="row rq"><div><b>${esc(r.title)}</b>${r.subject?` <span class="small muted">· ${esc(r.subject)}</span>`:''}<div class="small muted">${rtnDesc(r)}${st?` · <span style="color:var(--acc2)">${st}-day streak</span>`:''}</div></div><button class="btn sm g" data-act="editrtn" data-id="${r.id}">Edit</button></div>`}
+function routinesCard(){const rs=items('rtn');return`<div class="card"><div class="ph"><div><h2>Daily routines</h2><p class="small muted" style="margin:2px 0 0">Fixed daily work, e.g. a 30-minute project sprint first thing every morning. Skipped on days off.</p></div><button class="btn sm p" data-act="addrtn">+ Routine</button></div>${rs.map(rtnRow).join('')||'<p class="small dimt">None yet.</p>'}</div>`}
+function projCard(p){const n=p.name,open=TASKS.filter(t=>t.subject===n&&!t.done&&!t.routine&&!t.skipped).sort(byDue),rs=items('rtn').filter(r=>r.subject===n),notes=items('note').filter(x=>x.subject===n).length,mats=items('mat').filter(x=>x.subject===n).length,wk=minsBy(n,7);
+  return`<button class="card scard" data-act="opensubj" data-s="${esc(n)}"><span class="scard-h"><b>${esc(n)}</b>${wk?`<span class="pill">${fmtDur(wk)} this week</span>`:''}</span>${p.desc?`<span class="small muted">${esc(p.desc.slice(0,90))}</span>`:''}
+  <span class="chips" style="margin:0">${(p.pillars||[]).map(x=>`<span class="pill" style="background:var(--s3);color:var(--mute)">${esc(x)}</span>`).join('')}</span>
+  <span class="scard-s">${open[0]?`<span>Next: <b>${esc(open[0].title)}</b> · ${relDue(open[0].due)}</span>`:''}${rs.map(r=>`<span>${esc(r.title)} · ${rtnDesc(r)}</span>`).join('')}<span>${notes} note${notes===1?'':'s'} · ${mats} file${mats===1?'':'s'}/link${mats===1?'':'s'}</span></span></button>`}
+function noteRow(n){const body=String(n.body||'').replace(/\s+/g,' ').trim();return`<button class="mrow2 nrow" data-act="editnote" data-id="${n.id}"><span class="mt mt-note">NOTE</span><span class="mtx"><span>${esc(n.title||'Untitled')}</span><span class="small muted">${esc(body.slice(0,110))}${body.length>110?'…':''}</span></span><span class="small dimt mside">${n.u?new Date(n.u).toLocaleDateString([], {day:'numeric',month:'short'}):''}</span></button>`}
+function projDetail(n){const p=items('proj').find(x=>x.name===n)||{name:n,pillars:[]},pills=pillarsOf(n);
+  const open=TASKS.filter(t=>t.subject===n&&!t.routine&&!t.skipped&&(!t.done||t.doneAt>=dkey(addD(new Date(),-7)))).sort(byDue),rs=items('rtn').filter(r=>r.subject===n);
+  const notes=items('note').filter(x=>x.subject===n).sort((a,b)=>(b.u||0)-(a.u||0)),mats=items('mat').filter(x=>x.subject===n).sort((a,b)=>(a.ord||0)-(b.ord||0));
+  const other=[...new Set([...notes,...mats].map(x=>x.list).filter(l=>l&&!pills.includes(l)))];
+  const pill=(name,i)=>{const ns=notes.filter(x=>(x.list||pills[0])===name),ms=mats.filter(x=>(x.list||pills[0])===name);
+    return`<div class="card pillar"><div class="ph"><div><span class="small muted">Pillar ${i+1}</span><h2>${esc(name)}</h2></div><div class="acts" style="margin:0"><button class="btn sm" data-act="addnote" data-s="${esc(n)}" data-l="${esc(name)}">+ Note</button><button class="btn sm" data-act="addlink" data-s="${esc(n)}" data-l="${esc(name)}">+ Link</button><button class="btn sm" data-act="addfiles" data-s="${esc(n)}" data-l="${esc(name)}"${CFG?.token?'':' disabled'}>+ Files</button></div></div>
+    ${ns.length||ms.length?`<div class="mlist">${ns.map(noteRow).join('')}${ms.map(m=>matRow(m)).join('')}</div>`:'<p class="small dimt">Nothing here yet.</p>'}</div>`};
+  return`<div class="pg"><div><button class="btn sm g" data-act="subjback">‹ All subjects &amp; projects</button></div>
+  <div class="ph"><div><span class="small muted">Project</span><h1>${esc(n)}</h1>${p.desc?`<p class="muted small" style="max-width:640px">${esc(p.desc)}</p>`:''}</div>
+  <div class="acts" style="margin:0">${okUrl(p.repo)?`<a class="btn sm" href="${esc(p.repo)}" target="_blank" rel="noopener noreferrer">Repository</a>`:''}<button class="btn sm" data-act="editproj" data-id="${p.id}">Edit project</button><button class="btn sm" data-act="newtask" data-s="${esc(n)}">+ Deadline</button><button class="btn sm p" data-act="addrtn" data-s="${esc(n)}">+ Routine</button></div></div>
+  <div class="kpis"><div class="kpi"><span class="small muted">This week</span><b>${fmtDur(minsBy(n,7))}</b></div><div class="kpi"><span class="small muted">Last 4 weeks</span><b>${fmtDur(minsBy(n,28))}</b></div>${rs.map(r=>`<div class="kpi"><span class="small muted">${esc(r.title)}</span><b>${streak(r)} day${streak(r)===1?'':'s'}</b><span class="small dimt">current streak</span></div>`).join('')}</div>
+  <div class="cols2"><div class="card"><div class="ph"><h2>Daily routines</h2><button class="btn sm" data-act="addrtn" data-s="${esc(n)}">+ Routine</button></div>${rs.map(rtnRow).join('')||'<p class="small dimt">E.g. a 30-minute sprint first thing every morning.</p>'}</div>
+  <div class="card"><div class="ph"><h2>Deadlines</h2><button class="btn sm" data-act="newtask" data-s="${esc(n)}">+ Deadline</button></div>${open.length?open.map(t=>`<button class="irow" data-act="task" data-id="${esc(t.id)}"><span class="${t.done?'dimt':''}">${esc(t.title)}</span><span class="small muted">${t.done?'done':relDue(t.due)} · ${fmtDur(t.logged)} of ~${fmtDur(t.pred)}</span></button>`).join(''):'<p class="small dimt">No deadlines.</p>'}</div></div>
+  ${pills.map(pill).join('')}${other.map((o,i)=>pill(o,pills.length+i)).join('')}</div>`}
+
+function projModal(id){const p=id?live(id):{name:'',pillars:[],repo:'',desc:''};if(!p)return;
+  openModal(`<h2>${id?'Edit project':'New project'}</h2><div class="fg">
+  <label class="f" style="grid-column:1/-1">Name<input id="pjN" value="${esc(p.name)}" placeholder="e.g. Neuroengineering" autofocus></label>
+  <label class="f" style="grid-column:1/-1">Pillars, one per line<textarea id="pjP" rows="4" placeholder="Signal &amp; code&#10;Foundation &amp; paper&#10;Build &amp; log">${esc((p.pillars||[]).join('\n'))}</textarea></label></div>
+  <div class="chips">${PILLAR_TEMPLATES.map((t,i)=>`<button type="button" class="chip" data-act="pjtpl" data-i="${i}">${esc(t.join(' · '))}</button>`).join('')}</div>
+  <div class="fg"><label class="f" style="grid-column:1/-1">Repository or main link (optional)<input id="pjR" value="${esc(p.repo||'')}" placeholder="https://github.com/you/project"></label>
+  <label class="f" style="grid-column:1/-1">What it's about<input id="pjD" value="${esc(p.desc||'')}"></label></div>
+  <p class="small dimt">Files you add live in your private data repo under <code>subjects/${esc(slug(p.name||'project'))}/files/</code>; notes and links in <code>subjects/${esc(slug(p.name||'project'))}.json</code>.</p>
+  <div class="acts">${id?`<button class="btn d" data-act="delproj" data-id="${id}">Delete project</button>`:''}<span class="sp"></span><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="saveproj" data-id="${id||''}">Save</button></div>`)}
+function noteModal(id,s,list){const n=id?live(id):{subject:s,list:list||pillarsOf(s)[0],title:'',body:''};if(!n)return;
+  openModal(`<h2>${id?'Note':'New note'} · ${esc(n.subject)}</h2><div class="fg"><label class="f">Title<input id="ntT" value="${esc(n.title)}" autofocus placeholder="e.g. Filter design ideas"></label>
+  <label class="f">Pillar<select id="ntP">${[...new Set([...pillarsOf(n.subject),n.list].filter(Boolean))].map(p=>`<option${p===n.list?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
+  <label class="f" style="grid-column:1/-1">Note<textarea id="ntB" rows="12" style="font-size:15px;line-height:1.5">${esc(n.body||'')}</textarea></label></div>
+  <div class="acts">${id?`<button class="btn d" data-act="delnote" data-id="${id}">Delete</button>`:''}<span class="sp"></span><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="savenote" data-id="${id||''}" data-s="${esc(n.subject)}">Save</button></div>`,true)}
+function rtnModal(id,s){const r=id?live(id):{title:isProj(s)?s+' sprint':'',subject:s||'',dur:30,anchor:'morning',time:'08:00',days:[0,1,2,3,4,5,6]};if(!r)return;const ds=(r.days&&r.days.length?r.days:[0,1,2,3,4,5,6]).map(Number);
+  openModal(`<h2>${id?'Edit routine':'New daily routine'}</h2><div class="fg">
+  <label class="f" style="grid-column:1/-1">What<input id="rtT" value="${esc(r.title)}" placeholder="e.g. Neuroengineering sprint" autofocus></label>
+  <label class="f">Project or subject<select id="rtS">${subjOpts(r.subject)}</select></label><label class="f">How long (min)<input id="rtD" type="number" min="5" step="5" value="${+r.dur||30}"></label>
+  <label class="f">When<select id="rtA">${Object.entries(ANCHORS).map(([k,v])=>`<option value="${k}"${(r.anchor||'morning')===k?' selected':''}>${v}</option>`).join('')}</select></label><label class="f">Time (for "at a set time")<input id="rtM" type="time" value="${esc(r.time||'08:00')}"></label></div>
+  <h3 style="margin-top:14px">On these days</h3><div class="chips">${DAYS.map((d,i)=>`<button type="button" class="chip daychip${ds.includes(i)?' on':''}" data-act="tgday" data-d="${i}">${d}</button>`).join('')}</div>
+  <p class="small dimt">"First thing in the morning" goes right after getting ready, before breakfast; Cadence wakes you earlier on days with an early class so it still fits. It's skipped on days off, and you can start it, use Focus, or tick it off like any task.</p>
+  <div class="acts">${id?`<button class="btn d" data-act="delrtn" data-id="${id}">Delete</button>`:''}<span class="sp"></span><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="savertn" data-id="${id||''}">Save</button></div>`)}
+function renameSubject(from,to){if(!from||from===to)return;for(const[id,v]of Object.entries(S.items))if(v&&!v.del&&v.subject===from)put(id,{...v,subject:to})}
+Object.assign(ACT,{
+  newproj:()=>projModal(),editproj:b=>projModal(b.dataset.id),
+  pjtpl:b=>{const t=$('#pjP');if(t)t.value=PILLAR_TEMPLATES[+b.dataset.i].join('\n')},
+  saveproj:b=>{const name=val('pjN');if(!name){$('#pjN').focus();return}const id=b.dataset.id,old=id?live(id):null;
+    if((!old||old.name!==name)&&(isProj(name)||subjects().includes(name))){toast('That name is already used.');return}
+    const pillars=val('pjP').split(/\n/).map(x=>x.trim()).filter(Boolean).slice(0,8),repo=val('pjR');if(repo&&!okUrl(repo)){toast('Use a full address starting with https://');return}
+    MSNAP=null;closeModal();batch(()=>{put(id||'pj'+uid(),{...(old||{}),kind:'proj',name,pillars,repo,desc:val('pjD'),created:old?.created||dkey(new Date())});if(old&&old.name!==name)renameSubject(old.name,name)});
+    UI.subj=name;render()},
+  delproj:b=>{if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again: delete project (keeps its files)';return}const p=live(b.dataset.id);del(b.dataset.id);UI.subj=null;closeModal();toast((p?.name||'Project')+' deleted. Its notes and files stay in your data repo.')},
+  addnote:b=>noteModal(null,b.dataset.s,b.dataset.l),editnote:b=>noteModal(b.dataset.id),
+  savenote:b=>{const id=b.dataset.id||'n'+uid(),old=live(id)||{kind:'note',subject:b.dataset.s};const t=val('ntT')||val('ntB').split('\n')[0].slice(0,60);if(!t){$('#ntB').focus();return}
+    put(id,{...old,title:t,list:val('ntP'),body:$('#ntB').value});MSNAP=null;closeModal()},
+  delnote:b=>{del(b.dataset.id);closeModal()},
+  addrtn:b=>rtnModal(null,b.dataset.s||(UI.tab==='subjects'&&UI.subj)||''),editrtn:b=>rtnModal(b.dataset.id),
+  savertn:b=>{const t=val('rtT');if(!t){$('#rtT').focus();return}const id=b.dataset.id||'rt'+uid(),old=live(id)||{from:dkey(new Date())};
+    const days=[...document.querySelectorAll('.daychip.on')].map(x=>+x.dataset.d);put(id,{...old,kind:'rtn',title:t,subject:val('rtS'),dur:Math.max(5,+val('rtD')||30),anchor:val('rtA'),time:val('rtM')||'08:00',days:days.length?days:[0,1,2,3,4,5,6]});MSNAP=null;closeModal()},
+  delrtn:b=>{del(b.dataset.id);closeModal()},
 });

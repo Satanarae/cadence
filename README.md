@@ -53,8 +53,8 @@ All devices sync automatically: on open, every 90 s while open, and about 2 s af
 
 ## Data repo layout (`cadence-data`, private)
 ```
-data.json                        timetable, tasks, requirements, settings, learned times,
-                                 and one small work-history record per day
+data.json                        timetable, tasks, requirements, routines, projects, settings,
+                                 learned times, and one small record per finished work session
 subjects/
   electronics-2.json             that subject's materials (files, links) and tests/grades by part
   electronics-2/files/…          PDFs, slides and other files you uploaded for it
@@ -69,6 +69,9 @@ Subject files are created automatically the first time you add something to a su
 - **Scheduler:** places study blocks into free time using earliest deadline first. It respects your daily study cap, block length and breaks, and keeps sleep, getting ready, meals, wind-down and commute fixed. It adds an extra trip home when a gap between classes is long enough.
 - **Per-subject predictions:** time estimates for coursework are learned separately per requirement and per subject, so a slow subject never inflates the others. Each subject page shows your estimate, the current prediction, your real average and recent sessions.
 - **Preferences:** give any requirement preferred days and a time of day, e.g. Analysis exercise prep on Wednesday evenings. They can be soft, with other days as a fallback, or "only on these days". Cadence also notices when you habitually work on something on the same weekday and offers to set it.
+- **Projects:** your own "subjects" with pillars (e.g. Signal & code · Foundation & paper · Build & log). Each pillar holds notes, links and files, and the project has its own deadlines, routines, a repository link and time tracking. Its notes and links are saved in `subjects/<project>.json` and its files in `subjects/<project>/files/`.
+- **Daily routines:** fixed daily work such as a 30-minute sprint first thing in the morning (right after getting ready, before breakfast), last thing before wind-down, at a set time, or any time that day. Choose the days of the week. Each routine can be started, focused on or ticked off like a task, and builds a streak.
+- **Breaks vs days off:** breaks cancel classes; days off plan nothing at all. "Add Polish public holidays" adds all 14 statutory holidays, including Christmas Eve since 2025.
 - **Floating meals & "Just ate":** breakfast, lunch and dinner each have a window around their usual time. Until you log a meal, it moves forward to the next free slot once its planned time has passed, shown dashed as "not yet". "Just ate" in the top bar (it appears around mealtimes) logs the meal as just finished, fixes it in place, and the rest of the day replans. Tap a meal for "Ate then" with a time, or "Skipped". Cadence learns when you usually eat and shifts future meals towards that time.
 - **Going home between classes:** gaps long enough for a round trip get a "Go home?" button in the calendar, for that day or every week. Gaps with at least the time set in Settings → Scheduling at home are planned as trips home automatically.
 - **Tests & grades by part:** each test or grade belongs to a part of the course (Lecture, Class, Lab or Other) with its own weighted average, plus an overall one. Upcoming tests are marked on the calendar and get prep time scheduled, and the weekly check asks for missing results.

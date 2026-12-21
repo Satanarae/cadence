@@ -19,13 +19,13 @@ const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''
 const chk=id=>!!document.getElementById(id)?.checked;
 let TT=null;
 function toast(msg,action){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${action?`<button class="btn sm p" id="tact">${esc(action.label)}</button>`:''}`;t.classList.add('on');if(action)$('#tact').onclick=()=>{t.classList.remove('on');action.fn()};clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('on'),action?9000:5200)}
-const subjOpts=sel=>`<option value="">Personal (no subject)</option>`+subjects().map(s=>`<option${s===sel?' selected':''}>${esc(s)}</option>`).join('');
+const subjOpts=sel=>`<option value="">Personal (no subject)</option><optgroup label="Subjects">`+subjects().map(s=>`<option${s===sel?' selected':''}>${esc(s)}</option>`).join('')+`</optgroup>`+(projects().length?`<optgroup label="Projects">${projects().map(p=>`<option${p.name===sel?' selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`:'');
 
 function taskModal(id,presetSubj){
   if(id&&id.startsWith('g:'))return gradeModal(id.slice(2));
   const t=id?TMAP[id]:null;
   if(t&&t.src==='inst'){const r=live(t.req);
-    openModal(`<h2>${esc(t.title)}</h2><p class="muted small">${esc(t.subject)} · from ${esc(r?reqDesc(r):'')}<br>Due ${t.due.toLocaleString([], {weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>
+    openModal(`<h2>${esc(t.title)}</h2><p class="muted small">${esc(t.subject||'Personal')} · ${t.routine?'daily routine, '+esc(t.rday):'from '+esc(r?reqDesc(r):'')}<br>Due ${t.due.toLocaleString([], {weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>
     <div class="fg"><label class="f">Estimate for this one (min)<input id="mEst" type="number" min="5" step="5" value="${t.est}"></label><label class="f">Time spent so far (min)<input id="mLog" type="number" min="0" step="5" value="${t.logged}"></label></div>
     <p class="small muted">Planned with history: ~${fmtDur(t.pred)}. ${t.short?`<span style="color:var(--warn)">${fmtDur(t.short)} won't fit before the deadline.</span>`:''}</p>
     <div class="acts"><button class="btn g" data-act="skip" data-id="${esc(t.id)}">Not needed this time</button><span class="sp"></span><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="saveinst" data-id="${esc(t.id)}">Save</button></div>`);return}
