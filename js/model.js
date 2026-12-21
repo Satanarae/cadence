@@ -62,10 +62,10 @@ function collect(){
   for(const m of items('mat'))if(m.date)MATD[m.subject+'|'+m.date]=m;
   const matFor=(sj,k)=>MATD[sj+'|'+k];
   for(const t of items('task')){const cat=t.subject&&!isProj(t.subject)?'academic':'personal';
-    out.push({id:t.id,src:'task',title:t.title||'Untitled',subject:t.subject||'',cat,due:t.dueDate?dueAt(t.dueDate,t.dueTime):null,est:+t.est||30,logged:+t.logged||0,run:+t.startedAt||0,done:!!t.done,doneAt:t.doneAt||'',pri:+t.pri||2,
+    out.push({id:t.id,src:'task',title:t.title||'Untitled',subject:t.subject||'',cat,due:t.dueDate?dueAt(t.dueDate,t.dueTime):null,est:+t.est||30,logged:+t.logged||0,run:+t.startedAt||0,done:!!t.done,caughtUp:!!t.caughtUp,doneAt:t.doneAt||'',pri:+t.pri||2,
       fixed:t.fixedDate&&t.fixedStart?{k:t.fixedDate,s:toMin(t.fixedStart)}:null,keys:t.subject?['st:'+t.subject+'|task','subj:'+t.subject]:['cat:personal'],note:t.note||''})}
   for(const r of items('req'))for(const i of instances(r)){const st=live(i.id)||{},mk=i.before?dkey(i.due):i.from&&i.from.k,mt=mk&&matFor(r.subject,mk);
-    out.push({id:i.id,src:'inst',req:r.id,title:r.title,topic:mt?mt.title:'',subject:r.subject,cat:'academic',due:i.due,from:i.from,est:+(st.est||r.est)||60,logged:+st.logged||0,run:+st.startedAt||0,done:!!st.done,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:2,fixed:null,
+    out.push({id:i.id,src:'inst',req:r.id,title:r.title,topic:mt?mt.title:'',subject:r.subject,cat:'academic',due:i.due,from:i.from,est:+(st.est||r.est)||60,logged:+st.logged||0,run:+st.startedAt||0,done:!!st.done,caughtUp:!!st.caughtUp,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:2,fixed:null,
       keys:['req:'+r.id,'st:'+r.subject+'|'+(r.type||'other'),'subj:'+r.subject]})}
   /* Daily routines: one task per scheduled day. Anchored ones (morning / evening / set time) sit at a fixed spot;
      "any time" ones float within their day like other work. Nothing is generated on days off. */
@@ -79,6 +79,7 @@ function collect(){
     out.push({id,src:'inst',grade:g.id,title:'Prep: '+g.title,subject:g.subject,cat:'academic',due,from:null,est:+(st.est||g.prep)||120,logged:+st.logged||0,run:+st.startedAt||0,
       done:!!st.done||due<now,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:3,fixed:null,hideDue:true,keys:['st:'+g.subject+'|exam','subj:'+g.subject]})}
   for(const t of out){t.pred=Math.max(5,Math.round(t.est*factor(t.keys)/5)*5);t.left=Math.max(0,t.pred-t.logged)}
+  addPaceTasks(out);
   return out;
 }
 function dayFixed(d){

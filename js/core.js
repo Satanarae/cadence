@@ -1,6 +1,6 @@
 /* Cadence · core.js · Helpers, constants, themes and local state. */
 'use strict';
-const APP_VERSION='2026.12.21-1';
+const APP_VERSION='2026.12.21-2';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -75,7 +75,7 @@ VIEWS.insights=()=>{
   const comp=A.planned?Math.max(0,1-A.miss.flat().reduce((a,b)=>a+b,0)/A.planned):null;
   const dmax=Math.max(60,...A.days.map(x=>Math.max(x.done,x.plan)));
   const now=new Date(),from=dkey(addD(sod(now),-N+1));
-  const overdue=TASKS.filter(t=>!t.done&&t.due&&t.due<now&&!t.skipped),late=TASKS.filter(t=>t.done&&!t.skipped&&t.due&&t.doneAt&&t.doneAt>dkey(t.due)&&t.doneAt>=from);
+  const overdue=TASKS.filter(t=>!t.done&&t.due&&t.due<now&&!t.skipped),late=TASKS.filter(t=>t.done&&!t.skipped&&!t.caughtUp&&t.due&&t.doneAt&&t.doneAt>dkey(t.due)&&t.doneAt>=from);
   const skipped=TASKS.filter(t=>t.skipped&&t.doneAt>=from),slow=(L().log||[]).filter(x=>x.d>=from&&x.p>0&&x.a/x.p>=1.5).slice(0,8);
   const badDays=A.days.filter(x=>x.plan>=60&&x.done<x.plan*.4&&x.k<dkey(now));
   const subj=Object.entries(A.subj).sort((a,b)=>b[1]-a[1]),smax=Math.max(1,...subj.map(x=>x[1]));

@@ -46,6 +46,7 @@ All devices sync automatically: on open, every 90 s while open, and about 2 s af
 | `js/actions.js` | Buttons, timers, routing |
 | `js/subjects.js` | Subject pages: predictions, tests & grades by part, materials (files, links) |
 | `js/insights.js` | Work history, missed plans and the Insights page |
+| `js/pace.js` | Subject pace, "Caught up to date" and weekly keep-up sessions |
 | `js/pomodoro.js` | Pomodoro timer and the focus screen (desk, laptop, cat) |
 | `js/notify.js` | Desktop reminders and focus mode |
 | `js/app.js` | Start-up |
@@ -69,6 +70,7 @@ Subject files are created automatically the first time you add something to a su
 - **Scheduler:** places study blocks into free time using earliest deadline first. It respects your daily study cap, block length and breaks, and keeps sleep, getting ready, meals, wind-down and commute fixed. It adds an extra trip home when a gap between classes is long enough.
 - **Per-subject predictions:** time estimates for coursework are learned separately per requirement and per subject, so a slow subject never inflates the others. Each subject page shows your estimate, the current prediction, your real average and recent sessions.
 - **Preferences:** give any requirement preferred days and a time of day, e.g. Analysis exercise prep on Wednesday evenings. They can be soft, with other days as a fallback, or "only on these days". Cadence also notices when you habitually work on something on the same weekday and offers to set it.
+- **Pace & "Caught up to date":** each subject page shows everything you've put into it since the semester began, and the weekly average that adds up to (breaks and days off excluded). After cramming a subject you'd neglected, tap "Caught up to date". Enter how long the catch-up took (what you tracked this week is suggested, and untracked time gets added), and overdue items are marked as caught up without affecting your time estimates. Cadence then works out the steady weekly time that would have got you to the same place, and plans it every week from then on. The subject's own requirement work counts towards it, and the rest becomes "Keep up with …" sessions.
 - **Projects:** your own "subjects" with pillars (e.g. Signal & code · Foundation & paper · Build & log). Each pillar holds notes, links and files, and the project has its own deadlines, routines, a repository link and time tracking. Its notes and links are saved in `subjects/<project>.json` and its files in `subjects/<project>/files/`.
 - **Daily routines:** fixed daily work such as a 30-minute sprint first thing in the morning (right after getting ready, before breakfast), last thing before wind-down, at a set time, or any time that day. Choose the days of the week. Each routine can be started, focused on or ticked off like a task, and builds a streak.
 - **Breaks vs days off:** breaks cancel classes; days off plan nothing at all. "Add Polish public holidays" adds all 14 statutory holidays, including Christmas Eve since 2025.
