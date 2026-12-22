@@ -56,6 +56,7 @@ function colHtml(d){
   for(const t of dueOn(k)){const m=Math.min(Math.max(dm(t.due),lo),hi),top=Math.max(1,Math.min(y(m),H-2));
     h+=`<div class="dl${top<24?' below':''}${t.done?' done':''}" style="top:${top}px" title="${esc(t.title)}"><span>${fmtT(dm(t.due))} · ${esc(t.title)}${t.subject?' · '+esc(short(t.subject)):''}</span></div>`}
   if(today&&nowMin()>=lo&&nowMin()<=hi)h+=`<div class="now" style="top:${y(nowMin())}px"></div>`;
+  for(const p of presDay(k)){const a=Math.max(p.a,lo),e=Math.min(p.b,hi);if(e-a>=2)h+=`<div class="pres" style="top:${y(a)}px;height:${(e-a)*px}px" title="In the workspace ${fmtT(p.a)}–${fmtT(p.b)}${p.dev?' · '+esc(p.dev):''}"></div>`}
   return`<div class="col${today?' today':''}${F.off?' off':''}" style="--hh:${60*px}px">${h}</div>`;
 }
 function calBar(){const v=UI.view,a=UI.anchor;let label;
@@ -117,7 +118,7 @@ function viewSide(){
   if(nx)nu=`<div class="nextup"><span class="small muted">${nx.s<=n?'Now':'Next'} · ${fmtT(nx.s)}–${fmtT(nx.e)}</span><b>${nx.t==='class'?esc(nx.c.subject)+' · '+(TYPES[nx.c.type]||''):nx.t==='event'?esc(nx.ev.title):nx.t==='commute'?'Commute '+nx.dir:esc(nx.task.title)}</b>${nx.t==='class'?`<span class="small muted">${esc(nx.c.room||'')}</span>`:''}</div>`;
   const rn=TASKS.filter(t=>t.run&&!t.done);
   if(rn.length)nu=rn.map(t=>`<div class="nextup runbox"><div><span class="small muted">In progress · <span data-run="${t.run}">${fmtDur((Date.now()-t.run)/60000)}</span></span><b>${esc(t.title)}</b><span class="small muted">${esc(t.subject||'Personal')}</span></div><button class="btn sm p" data-act="tend" data-id="${esc(t.id)}">End</button></div>`).join('')+nu;
-  return`<div class="sh"><h2>Tasks</h2><button class="btn sm p" data-act="newtask">+ Add</button></div>${nu}
+  return`<div class="sh"><h2>Tasks</h2><button class="btn sm p" data-act="newtask">+ Add</button></div>${presLine()}${nu}
   <div class="seg">${[['all','All'],['academic','Academic'],['personal','Personal']].map(([k,l])=>`<button data-act="filter" data-f="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div>
   ${att.length?groupHtml('Needs attention',att):''}${groupHtml('Next 7 days',soon,'Nothing due this week.')}${later.length?groupHtml('Later',later):''}${done.length?groupHtml('Recently done',done):''}`;
 }

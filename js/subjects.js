@@ -215,7 +215,7 @@ document.addEventListener('change',e=>{const el=e.target;
 /* ================= projects (your own "subjects") ================= */
 const pillarsOf=n=>{const p=items('proj').find(x=>x.name===n);return p&&p.pillars&&p.pillars.length?p.pillars:['Notes']};
 const PILLAR_TEMPLATES=[['Signal & code','Foundation & paper','Build & log'],['Plan','Build','Review'],['Research','Write','Ship']];
-const ANCHORS={morning:'First thing in the morning',evening:'Last thing before wind-down',time:'At a set time',any:'Any time that day'};
+const ANCHORS={morning:'First thing in the day (floats)',evening:'Last thing before wind-down',time:'At a set time',any:'Any time that day'};
 function minsBy(subj,days){const t0=sod(new Date());let m=0;for(let i=0;i<days;i++)for(const x of wsDay(dkey(addD(t0,-i))))if(x.j===subj)m+=x.b-x.a;return m}
 function streak(r){const t0=sod(new Date()),days=(r.days&&r.days.length?r.days:[0,1,2,3,4,5,6]).map(Number);let n=0;
   for(let i=0;i<90;i++){const d=addD(t0,-i),k=dkey(d);if(!days.includes(dow(d))||isOff(d)||(r.from&&k<r.from))continue;const st=live('rt_'+r.id+'_'+k8(k));
@@ -264,7 +264,7 @@ function rtnModal(id,s){const r=id?live(id):{title:isProj(s)?s+' sprint':'',subj
   <label class="f">Project or subject<select id="rtS">${subjOpts(r.subject)}</select></label><label class="f">How long (min)<input id="rtD" type="number" min="5" step="5" value="${+r.dur||30}"></label>
   <label class="f">When<select id="rtA">${Object.entries(ANCHORS).map(([k,v])=>`<option value="${k}"${(r.anchor||'morning')===k?' selected':''}>${v}</option>`).join('')}</select></label><label class="f">Time (for "at a set time")<input id="rtM" type="time" value="${esc(r.time||'08:00')}"></label></div>
   <h3 style="margin-top:14px">On these days</h3><div class="chips">${DAYS.map((d,i)=>`<button type="button" class="chip daychip${ds.includes(i)?' on':''}" data-act="tgday" data-d="${i}">${d}</button>`).join('')}</div>
-  <p class="small dimt">"First thing in the morning" goes right after getting ready, before breakfast; Cadence wakes you earlier on days with an early class so it still fits. It's skipped on days off, and you can start it, use Focus, or tick it off like any task.</p>
+  <p class="small dimt">"First thing in the day" takes the first free time of the day, and if you haven't done it yet it floats forward like other work until it's done. "Last thing" and "at a set time" stay put. It's skipped on days off, and you can start it, use Focus, or tick it off like any task.</p>
   <div class="acts">${id?`<button class="btn d" data-act="delrtn" data-id="${id}">Delete</button>`:''}<span class="sp"></span><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="savertn" data-id="${id||''}">Save</button></div>`)}
 function renameSubject(from,to){if(!from||from===to)return;for(const[id,v]of Object.entries(S.items))if(v&&!v.del&&v.subject===from)put(id,{...v,subject:to})}
 Object.assign(ACT,{

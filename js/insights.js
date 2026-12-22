@@ -82,6 +82,7 @@ VIEWS.insights=()=>{
   const lst=(arr,f)=>arr.length?arr.map(f).join(''):'';
   return`<div class="pg"><div class="ph"><div><h1>Insights</h1><p class="muted small">When you actually get work done, and where plans didn't work out. Built from your Start/End timers, logged sessions and each day's plan.</p></div>
   <div class="seg">${[[14,'2 weeks'],[28,'4 weeks'],[56,'8 weeks'],[120,'Semester']].map(([n,l])=>`<button data-act="irange" data-n="${n}" class="${N===n?'on':''}">${l}</button>`).join('')}</div></div>
+  ${presCard(N)}
   ${!any?`<div class="card"><h2>Nothing recorded yet</h2><p class="muted">Use <b>Start</b> and <b>End</b> on tasks, or log sessions from calendar blocks. Each day's plan is kept automatically, so missed time shows up here from tomorrow on.</p></div>`:`
   <div class="kpis"><div class="kpi"><span class="small muted">Work done</span><b>${fmtDur(A.done)}</b><span class="small dimt">${fmtDur(A.done/Math.max(1,A.days.length))} a day over ${A.days.length} day${A.days.length>1?'s':''}</span></div>
    <div class="kpi"><span class="small muted">Plan kept</span><b>${comp==null?'—':pct(comp)}</b><span class="small dimt">of ${fmtDur(A.planned)} planned</span></div>

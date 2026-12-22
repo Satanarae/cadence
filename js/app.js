@@ -3,6 +3,7 @@
 UI.tab=TABS.some(t=>t[0]===location.hash.slice(1))?location.hash.slice(1):'calendar';
 refresh();
 if(CFG?.token)syncNow();else maybePrompt();
+setTimeout(prEnter,900);
 
 /* Updates: check on start and whenever the app comes back to the screen (phones resume apps instead of reloading them).
    When a new version has taken over, offer a one-tap reload. */

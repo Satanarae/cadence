@@ -314,3 +314,7 @@ body.fsopen{overflow:hidden}
 .nrow{width:100%;text-align:left;cursor:pointer}
 .pillar>.ph h2{margin-top:2px}
 .cuo{margin-top:12px}
+/* workspace presence */
+.pres{position:absolute;right:0;width:4px;background:var(--acc2);opacity:.6;border-radius:2px 0 0 2px;z-index:3;pointer-events:auto}
+.pres-line{display:flex;align-items:center;gap:7px;margin:-2px 0 10px}
+.pres-line i{width:7px;height:7px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc2) 25%,transparent)}

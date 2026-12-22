@@ -73,8 +73,8 @@ function collect(){
     for(let i=-7;i<=20;i++){const d=addD(t0,i),k=dkey(d);if(!days.includes(dow(d))||(r.from&&k<r.from)||isOff(d))continue;
       const id='rt_'+r.id+'_'+k.replace(/-/g,''),st=live(id)||{},tm=toMin(r.time||'08:00');
       out.push({id,src:'inst',routine:r.id,rday:k,title:r.title,subject:sj,cat:sj&&!isProj(sj)?'academic':'personal',due:dueAt(k,anc==='time'?fmtT(Math.min(1439,tm+(+r.dur||30))):'23:59'),
-        from:anc==='any'?{k,end:0}:null,est:+(st.est||r.dur)||30,logged:+st.logged||0,run:+st.startedAt||0,done:!!st.done,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:2,
-        fixed:anc==='any'?null:{k,s:anc==='time'?tm:null,anchor:anc},hideDue:true,keys:['rt:'+r.id,...(sj?['subj:'+sj]:['cat:personal'])]})}}}
+        from:anc==='any'||anc==='morning'?{k,end:0}:null,first:anc==='morning',est:+(st.est||r.dur)||30,logged:+st.logged||0,run:+st.startedAt||0,done:!!st.done,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:2,
+        fixed:anc==='any'||anc==='morning'?null:{k,s:anc==='time'?tm:null,anchor:anc},hideDue:true,keys:['rt:'+r.id,...(sj?['subj:'+sj]:['cat:personal'])]})}}}
   for(const g of items('grade')){if(!g.date||!(+g.prep>0))continue;const id='p_'+g.id,st=live(id)||{},due=dueAt(g.date,g.time||'09:00');
     out.push({id,src:'inst',grade:g.id,title:'Prep: '+g.title,subject:g.subject,cat:'academic',due,from:null,est:+(st.est||g.prep)||120,logged:+st.logged||0,run:+st.startedAt||0,
       done:!!st.done||due<now,skipped:!!st.skipped,doneAt:st.doneAt||'',pri:3,fixed:null,hideDue:true,keys:['st:'+g.subject+'|exam','subj:'+g.subject]})}
@@ -160,7 +160,8 @@ function allocate(){
   if(prev)for(const b of prev.study){const t=TMAP[b.task.id];if(t&&!t.done&&!t.run&&b.s<=n0+10&&b.e>n0&&!pins.some(p=>p.t.id===t.id))pins.push({t,s:b.s,e:b.e})}
   for(const p of pins){d0.study.push({t:p.t.cat==='academic'?'study':'ptask',task:p.t,s:p.s,e:p.e,pe:p.pe,run:!!p.t.run});pinned[p.t.id]=(pinned[p.t.id]||0)+(p.e-Math.max(p.s,n0));if(p.t.cat==='academic')d0.used+=p.e-p.s;
     const be=p.e+ST.breakMin,nf=[];for(const x of d0.free){if(be<=x.s||p.s>=x.e){nf.push(x);continue}if(p.s>x.s)nf.push({s:x.s,e:p.s});if(be<x.e)nf.push({s:be,e:x.e})}d0.free=nf.filter(x=>x.e-x.s>=20)}
-  const open=TASKS.filter(t=>!t.done&&!t.fixed&&t.left>=5&&!(t.routine&&t.rday<d0.k)).map(t=>({t,eff:!t.due?end:t.due<now?addD(t0,2):t.due})).sort((a,b)=>a.eff-b.eff||b.t.pri-a.t.pri);
+  const open=TASKS.filter(t=>!t.done&&!t.fixed&&t.left>=5&&!(t.routine&&t.rday<d0.k)).map(t=>({t,eff:!t.due?end:t.due<now?addD(t0,2):t.due})).map(x=>({...x,key:x.t.first?+parseD(x.t.rday):+x.eff})).sort((a,b)=>a.key-b.key||b.t.pri-a.t.pri);
+  // "First thing" routines sort to the very start of their own day, so they take that day's first free slot and float on from there.
   const WIN={morning:[0,720],afternoon:[720,1020],evening:[1020,1440]};
   for(const x of open){const t=x.t;let rem=Math.max(0,Math.ceil(t.left/5)*5-(pinned[t.id]||0));const effK=dkey(x.eff),effD=sod(x.eff);
     const rq=t.req?live(t.req):null,pd=rq&&rq.prefDays&&rq.prefDays.length?new Set(rq.prefDays.map(Number)):null,strict=!!(pd&&rq.prefStrict),win=rq&&WIN[rq.prefTime];

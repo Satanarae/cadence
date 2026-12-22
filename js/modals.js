@@ -162,5 +162,5 @@ function obFinish(){const today=dkey(new Date());
     for(const r of OB.reqs||[])if(r.on)put('r'+uid(),{kind:'req',subject:r.s,title:r.title,type:r.type,rec:r.rec||'after',classType:r.classType,dueMode:'next',dueDays:7,dueTime:'23:59',est:r.est,created:today,createdTs:Date.now()});
   });
   MLOCK=false;closeModal();if(ST.loc==='gps')geoStart(true);
-  toast('Your schedule is ready. Tap any block to adjust it.');
+  toast('Your schedule is ready. Tap any block to adjust it.');setTimeout(prEnter,4000);
 }
