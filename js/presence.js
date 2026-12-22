@@ -33,10 +33,7 @@ function presDay(k){const d0=+parseD(k),d1=+addD(parseD(k),1),out=[],seen=new Se
   return out.sort((x,y)=>x.a-y.a)}
 function presMins(k){return presDay(k).reduce((a,p)=>a+Math.max(0,p.b-p.a),0)}
 function presLine(){if(!WS||WS.closed)return'';const m=(Date.now()-WS.s)/60000;return`<div class="small muted pres-line"><i></i>In the workspace since ${fmtT(dm(new Date(WS.s)))} · ${fmtDur(m)}</div>`}
-function presCard(days){const t0=sod(new Date());let tot=0,work=0;const rows=[];
-  for(let i=0;i<days;i++){const k=dkey(addD(t0,-i));tot+=presMins(k);work+=wsDay(k).reduce((a,x)=>a+x.b-x.a,0)}
-  const vis=items('pres').filter(p=>p.s>=+addD(t0,-days+1)).sort((a,b)=>b.s-a.s).slice(0,10);
-  if(!tot&&!vis.length)return'';
-  return`<div class="card"><div class="ph"><div><h2>Workspace</h2><p class="small muted" style="margin:2px 0 0">Time with Cadence open, and how much of it turned into tracked work.</p></div></div>
-  <div class="kpis" style="margin-top:10px"><div class="kpi"><span class="small muted">In the workspace</span><b>${fmtDur(tot)}</b></div><div class="kpi"><span class="small muted">Of it, tracked work</span><b>${tot?Math.min(100,Math.round(100*work/tot))+'%':'—'}</b></div></div>
-  ${vis.length?`<div class="grp"><span>Recent visits</span></div>${vis.map(p=>{const a=new Date(p.s),b=new Date(p.e);return`<div class="irow"><span>${DAYS[dow(a)]} ${a.getDate()} ${MON[a.getMonth()]} · entered ${fmtT(dm(a))}, left ${fmtT(dm(b))}</span><span class="small muted">${fmtDur((p.e-p.s)/60000)} · ${esc(p.dev||'')}</span></div>`}).join('')}`:''}</div>`}
+function presCard(days){const t0=sod(new Date());
+  const vis=items('pres').filter(p=>p.s>=+addD(t0,-days+1)).sort((a,b)=>b.s-a.s).slice(0,10);if(!vis.length)return'';
+  return`<div class="card"><h2>Recent visits</h2><p class="small muted">When you entered and left the workspace.</p>${vis.map(p=>{const a=new Date(p.s),b=new Date(p.e);
+    return`<div class="irow"><span>${DAYS[dow(a)]} ${a.getDate()} ${MON[a.getMonth()]} · entered ${fmtT(dm(a))}, left ${fmtT(dm(b))}</span><span class="small muted">${fmtDur((p.e-p.s)/60000)} · ${esc(p.dev||'')}</span></div>`}).join('')}</div>`}

@@ -318,3 +318,4 @@ body.fsopen{overflow:hidden}
 .pres{position:absolute;right:0;width:4px;background:var(--acc2);opacity:.6;border-radius:2px 0 0 2px;z-index:3;pointer-events:auto}
 .pres-line{display:flex;align-items:center;gap:7px;margin:-2px 0 10px}
 .pres-line i{width:7px;height:7px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc2) 25%,transparent)}
+.hc.wsp{background:color-mix(in srgb,var(--acc2) var(--a),var(--s2))}

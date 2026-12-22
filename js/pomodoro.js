@@ -13,7 +13,7 @@ const POMO_PRESETS=[
 const LSP='cadence.pomo.v1';
 let PM=lsGet(LSP);            // running state on this device: {cfg, phase, round, endsAt, segStart, pausedLeft, taskId, startedAt}
 const pcfg=()=>{const p=ST.pomo||{};if(p.preset==='custom')return{id:'custom',name:'Custom',focus:+p.focus||45,short:+p.short||10,long:+p.long||20,every:+p.every||0};return POMO_PRESETS.find(x=>x.id===p.preset)||POMO_PRESETS[1]};
-const popt=k=>({auto:true,sound:true,...(ST.pomo||{})})[k];
+const popt=k=>({auto:true,sound:true,tick:true,...(ST.pomo||{})})[k];
 const PHN={focus:'Focus',short:'Short break',long:'Long break'};
 const pmSave=()=>lsSet(LSP,PM);
 const isLongNext=c=>c.every>0&&PM&&PM.round%c.every===0;
@@ -38,7 +38,7 @@ function pomoNext(at){ // finish the current phase at time `at`, move to the nex
   if(!popt('auto')&&at<Date.now()-1000){/* waited while away */}
 }
 function pomoTick(){
-  if(!PM)return;const now=Date.now();
+  if(!PM){tickCancel();return}const now=Date.now();tickPlan();
   if(!PM.pausedLeft&&now>=PM.endsAt){
     const was=PM.phase;
     if(popt('auto')){while(PM&&now>=PM.endsAt)pomoNext(PM.endsAt)}
@@ -52,12 +52,12 @@ function pomoAlert(was){const t=pomoTask(),c=PM.cfg,br=PM.phase!=='focus';
   const body=br?'Stand up, drink some water. The laptop is closed.':`${c.focus} min, round ${PM.round}${c.every?' of '+c.every:''}.`;
   chime(br?'break':'focus');if(NP.on&&'Notification' in window&&Notification.permission==='granted')notify(title,body,'pomo'+PM.endsAt);
   if(!FS.open)toast(title,{label:'Open',fn:fsOpen})}
-function pomoPause(){if(!PM)return;if(PM.pausedLeft){const left=PM.pausedLeft;PM.endsAt=Date.now()+left;PM.segStart=PM.waiting?Date.now():Date.now();PM.pausedLeft=0;PM.waiting=false;if(PM.phase==='focus')pomoRunTask(true)}
+function pomoPause(){tickCancel();if(!PM)return;if(PM.pausedLeft){const left=PM.pausedLeft;PM.endsAt=Date.now()+left;PM.segStart=PM.waiting?Date.now():Date.now();PM.pausedLeft=0;PM.waiting=false;if(PM.phase==='focus')pomoRunTask(true)}
   else{PM.pausedLeft=Math.max(1000,PM.endsAt-Date.now());if(PM.phase==='focus'){pomoLog(PM.segStart,Date.now());pomoRunTask(false)}}
   pmSave();refresh();fsUpdate()}
-function pomoSkip(){if(!PM)return;const at=Date.now();if(PM.pausedLeft&&PM.phase==='focus')PM.segStart=at;pomoNext(at);
+function pomoSkip(){tickCancel();if(!PM)return;const at=Date.now();if(PM.pausedLeft&&PM.phase==='focus')PM.segStart=at;pomoNext(at);
   if(PM.phase==='focus')pomoRunTask(true);else pomoRunTask(false);pmSave();refresh();fsSync(true);fsUpdate()}
-function pomoStop(){if(!PM)return;if(PM.phase==='focus'&&!PM.pausedLeft)pomoLog(PM.segStart,Date.now());pomoRunTask(false);PM=null;try{localStorage.removeItem(LSP)}catch(e){}refresh();fsClose()}
+function pomoStop(){tickCancel();if(!PM)return;if(PM.phase==='focus'&&!PM.pausedLeft)pomoLog(PM.segStart,Date.now());pomoRunTask(false);PM=null;try{localStorage.removeItem(LSP)}catch(e){}refresh();fsClose()}
 function pomoLeft(){return PM?(PM.pausedLeft||Math.max(0,PM.endsAt-Date.now())):0}
 const mmss=ms=>{const s=Math.ceil(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60)};
 function pomoPill(){const fb=$('#focus');if(!fb||!PM)return;fb.hidden=false;fb.classList.toggle('brk',PM.phase!=='focus');
@@ -69,6 +69,18 @@ let ACX=null;
 function chime(kind){if(!popt('sound'))return;try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();const now=ACX.currentTime;
   const notes=kind==='break'?[660,523]:kind==='focus'?[523,660,784]:[587,784];
   notes.forEach((f,i)=>{const o=ACX.createOscillator(),g=ACX.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,now+i*.16);g.gain.linearRampToValueAtTime(.18,now+i*.16+.02);g.gain.exponentialRampToValueAtTime(.001,now+i*.16+.7);o.connect(g).connect(ACX.destination);o.start(now+i*.16);o.stop(now+i*.16+.75)})}catch(e){}}
+
+/* Clock ticks for the last 5 seconds of a phase. They're scheduled on the audio clock up to a minute ahead, so they
+   stay exact even when the browser slows timers in a background tab; pause, skip or stop cancels them. */
+let TICKS=null;
+function tickAt(at,alt){const o=ACX.createOscillator(),f=ACX.createBiquadFilter(),g=ACX.createGain();o.type='square';o.frequency.value=alt?1250:1700;
+  f.type='bandpass';f.frequency.value=alt?1250:1700;f.Q.value=9;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.28,at+.004);g.gain.exponentialRampToValueAtTime(.001,at+.07);
+  o.connect(f).connect(g).connect(ACX.destination);o.start(at);o.stop(at+.09);return o}
+function tickCancel(){if(!TICKS)return;for(const n of TICKS.nodes)try{n.stop()}catch(e){}TICKS=null}
+function tickPlan(){if(!PM||PM.pausedLeft||!popt('sound')||!popt('tick')){tickCancel();return}
+  const left=PM.endsAt-Date.now();if(left>65000||left<=0||(TICKS&&TICKS.key===PM.endsAt))return;tickCancel();
+  try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();const t0=ACX.currentTime,nodes=[];
+    for(let i=5;i>=1;i--){const at=t0+(left-i*1000)/1000;if(at>t0)nodes.push(tickAt(at,i%2))}TICKS={key:PM.endsAt,nodes}}catch(e){}}
 
 /* ---------- start dialog + settings ---------- */
 function presetPicker(sel){const p=ST.pomo||{},cur=sel||p.preset||'30/5';
@@ -90,6 +102,7 @@ function pomoModal(taskId){
 function pomoSettingsCard(){const p=ST.pomo||{};
   return`<div class="card"><h2>Pomodoro</h2><p class="small muted">Default rhythm for the focus timer. You can change it every time you start.</p>${presetPicker()}
   <label class="chk" style="grid-template-columns:auto 1fr"><input type="checkbox" data-pomo="auto"${popt('auto')?' checked':''}><span>Start the next phase automatically</span></label>
+  <label class="chk" style="grid-template-columns:auto 1fr"><input type="checkbox" data-pomo="tick"${popt('tick')?' checked':''}><span>Clock ticking for the last 5 seconds of each focus and break</span></label>
   <label class="chk" style="grid-template-columns:auto 1fr"><input type="checkbox" data-pomo="sound"${popt('sound')?' checked':''}><span>Play a soft chime when a phase ends</span></label>
   <div class="acts" style="justify-content:flex-start"><button class="btn sm" data-act="pomosave">Save rhythm</button></div></div>`}
 
