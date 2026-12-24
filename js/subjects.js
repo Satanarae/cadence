@@ -218,11 +218,32 @@ const PILLAR_TEMPLATES=[['Signal & code','Foundation & paper','Build & log'],['P
 const ANCHORS={morning:'First thing in the day (floats)',evening:'Last thing before wind-down',time:'At a set time',any:'Any time that day'};
 function minsBy(subj,days){const t0=sod(new Date());let m=0;for(let i=0;i<days;i++)for(const x of wsDay(dkey(addD(t0,-i))))if(x.j===subj)m+=x.b-x.a;return m}
 function streak(r){const t0=sod(new Date()),days=(r.days&&r.days.length?r.days:[0,1,2,3,4,5,6]).map(Number);let n=0;
-  for(let i=0;i<90;i++){const d=addD(t0,-i),k=dkey(d);if(!days.includes(dow(d))||isOff(d)||(r.from&&k<r.from))continue;const st=live('rt_'+r.id+'_'+k8(k));
-    if(st&&st.done&&!st.skipped)n++;else if(i===0)continue;else break}return n}
+  for(let i=0;i<90;i++){const d=addD(t0,-i),k=dkey(d);const st=live('rt_'+r.id+'_'+k8(k));if(!days.includes(dow(d))||isOff(d)||(r.from&&k<r.from)){if(st&&st.done&&!st.skipped)n++;continue}
+    if(st&&st.done&&!st.skipped)n++;else if(i===0)continue;else break}
+  return n}
+const rtnInst=(r,k)=>'rt_'+r.id+'_'+k8(k),rtnGet=id=>{const r=live(id);return r&&{...r,id}};
 function rtnDesc(r){const days=(r.days&&r.days.length?r.days:[0,1,2,3,4,5,6]).map(Number);
   return`${fmtDur(+r.dur||30)} · ${r.anchor==='time'?'at '+esc(r.time||'08:00'):(ANCHORS[r.anchor||'morning']||'').toLowerCase()} · ${days.length===7?'every day':days.length===5&&!days.includes(5)&&!days.includes(6)?'weekdays':days.map(d=>DAYS[d]).join(', ')}`}
-function rtnRow(r){const st=streak(r);return`<div class="row rq"><div><b>${esc(r.title)}</b>${r.subject?` <span class="small muted">· ${esc(r.subject)}</span>`:''}<div class="small muted">${rtnDesc(r)}${st?` · <span style="color:var(--acc2)">${st}-day streak</span>`:''}</div></div><button class="btn sm g" data-act="editrtn" data-id="${r.id}">Edit</button></div>`}
+function rtnRow(r){const st=streak(r);return`<div class="row rq"><div><b>${esc(r.title)}</b>${r.subject?` <span class="small muted">· ${esc(r.subject)}</span>`:''}<div class="small muted">${rtnDesc(r)}${st?` · <span style="color:var(--acc2)">${st}-day streak</span>`:''}</div></div><div class="acts" style="margin:0;gap:6px">${rtnToday(r)}<button class="btn sm" data-act="rtnlog" data-id="${r.id}" title="Log a session for any day, planned or not">Log</button><button class="btn sm g" data-act="editrtn" data-id="${r.id}">Edit</button></div></div>`}
+function rtnToday(r){const t=TMAP[rtnInst(r,dkey(new Date()))];if(t&&t.run)return`<button class="btn sm" data-act="end" data-id="${t.id}">End</button>`;if(t&&t.done)return'';return`<button class="btn sm p" data-act="rtnstart" data-id="${r.id}" title="${t?'Start now':'Not planned today: start it anyway'}">Start</button>`}
+/* Log a routine session on any of the last 7 days, even one where it wasn't planned (a day off, another weekday). */
+function rtnLogModal(id){const r=live(id);if(!r)return;const now=new Date(),min=dkey(addD(sod(now),-7));
+  openModal(`<h2>Log ${esc(r.title)}</h2><p class="small muted">Counts even on days it wasn't planned, like days off or weekdays it doesn't run.</p><div class="fg">
+  <label class="f">Day<input id="rlD" type="date" min="${min}" max="${dkey(now)}" value="${dkey(now)}"></label>
+  <label class="f">Finished at<input id="rlE" type="time" value="${fmtT(dm(now))}"></label>
+  <label class="f">Minutes<input id="rlM" type="number" min="5" step="5" value="${+r.dur||30}" autofocus></label></div>
+  <div class="chips">${[15,30,45,60].map(m=>`<button class="chip" data-act="setv" data-t="rlM" data-v="${m}">${fmtDur(m)}</button>`).join('')}</div>
+  <div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="rtnsavelog" data-id="${esc(id)}">Log it</button></div>`)}
+function rtnEnsure(r,k){const id=rtnInst(r,k);if(!TMAP[id]){QUIET=true;put(id,{kind:'inst',...(live(id)||{}),extra:true});QUIET=false;refresh()}return TMAP[id]}
+Object.assign(ACT,{
+  rtnlog:b=>rtnLogModal(b.dataset.id),
+  rtnstart:b=>{const r=rtnGet(b.dataset.id);if(!r)return;const t=rtnEnsure(r,dkey(new Date()));if(t)startTimer(t.id)},
+  rtnsavelog:b=>{const r=rtnGet(b.dataset.id);if(!r)return;const k=val('rlD'),v=Math.max(0,+val('rlM')||0),e=val('rlE')||'12:00',now=new Date();
+    if(!k||k<dkey(addD(sod(now),-7))||k>dkey(now)){toast('Pick a day within the last week.');return}if(v<5){toast('Log at least 5 minutes.');return}
+    closeModal();const t=rtnEnsure(r,k);if(!t)return;let end=+parseD(k)+toMin(e)*60000;if(end>+now)end=+now;
+    QUIET=true;recordWork(t,end-v*60000,end,'done');setTask(t.id,{done:true,skipped:false,doneAt:t.doneAt||k,logged:t.logged+v});observe(t.keys,t.est,t.logged+v,t.title);QUIET=false;refresh();
+    toast(`Logged ${fmtDur(v)} of ${r.title}${t.extra?' (an unplanned day)':''}.`)}
+});
 function routinesCard(){const rs=items('rtn');return`<div class="card"><div class="ph"><div><h2>Daily routines</h2><p class="small muted" style="margin:2px 0 0">Fixed daily work, e.g. a 30-minute project sprint first thing every morning. Skipped on days off.</p></div><button class="btn sm p" data-act="addrtn">+ Routine</button></div>${rs.map(rtnRow).join('')||'<p class="small dimt">None yet.</p>'}</div>`}
 function projCard(p){const n=p.name,open=TASKS.filter(t=>t.subject===n&&!t.done&&!t.routine&&!t.skipped).sort(byDue),rs=items('rtn').filter(r=>r.subject===n),notes=items('note').filter(x=>x.subject===n).length,mats=items('mat').filter(x=>x.subject===n).length,wk=minsBy(n,7);
   return`<button class="card scard" data-act="opensubj" data-s="${esc(n)}"><span class="scard-h"><b>${esc(n)}</b>${wk?`<span class="pill">${fmtDur(wk)} this week</span>`:''}</span>${p.desc?`<span class="small muted">${esc(p.desc.slice(0,90))}</span>`:''}
