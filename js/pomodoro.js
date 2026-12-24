@@ -27,9 +27,19 @@ function pomoRunTask(on){const t=pomoTask();if(!t||t.done)return;QUIET=true;setT
 
 /* ---------- engine ---------- */
 function pomoStart(taskId){
-  for(const o of TASKS)if(o.run&&o.id!==taskId)endTimer(o.id,true);
-  const c=pcfg();PM={cfg:c,phase:'focus',round:1,endsAt:Date.now()+c.focus*60000,segStart:Date.now(),taskId:taskId||'',pausedLeft:0};pmSave();
-  pomoRunTask(true);refresh();fsOpen();chime('start')}
+  for(const o of TASKS)if(o.run&&o.id!==taskId)endTimer(o.id,true); // other timers are logged, not lost
+  // If the chosen task's timer is already running, the focus round carries it on: the time since you pressed Start
+  // stays with the task and is logged together with this round.
+  const cur=taskId&&TMAP[taskId],now=Date.now(),since=cur&&cur.run&&cur.run<now?cur.run:now;
+  const c=pcfg();PM={cfg:c,phase:'focus',round:1,endsAt:now+c.focus*60000,segStart:since,taskId:taskId||'',pausedLeft:0};pmSave();
+  if(!(cur&&cur.run))pomoRunTask(true);refresh();fsOpen();chime('start');
+  if(since<now-60000)toast(`Focus on ${cur.title}. The ${fmtDur((now-since)/60000)} since you started counts too.`)}
+/* Starting a task while a Pomodoro runs switches the Pomodoro to it; the time so far stays with the previous task. */
+function pomoSwitch(id){const t=TMAP[id];if(!PM||!t||t.done)return false;const now=Date.now();
+  QUIET=true;for(const o of TASKS)if(o.run&&o.id!==id&&o.id!==PM.taskId)endTimer(o.id,true);
+  if(PM.phase==='focus'&&!PM.pausedLeft){pomoLog(PM.segStart,now);PM.segStart=now}
+  PM.taskId=id;pmSave();if(PM.phase==='focus'&&!PM.pausedLeft)setTask(id,{startedAt:now});QUIET=false;refresh();
+  toast(PM.phase==='focus'?'Focus now on '+t.title+'.':'Next focus round: '+t.title+'.');return true}
 function pomoNext(at){ // finish the current phase at time `at`, move to the next
   const c=PM.cfg;
   if(PM.phase==='focus'){pomoLog(PM.segStart,at);const lg=c.every>0&&PM.round%c.every===0;PM.phase=lg?'long':'short';PM.endsAt=at+(lg?c.long:c.short)*60000}
@@ -93,10 +103,12 @@ function readPreset(){const id=document.querySelector('.pchip.on')?.dataset.v||'
   if(id==='custom'){o.focus=Math.max(5,+val('pF')||45);o.short=Math.max(1,+val('pS')||10);o.long=Math.max(1,+val('pL')||20);o.every=Math.max(0,+val('pE')||0)}return o}
 function pomoModal(taskId){
   if(PM){fsOpen();return}
-  const open=TASKS.filter(t=>!t.done&&!t.skipped).sort(byDue).slice(0,25);
+  const running=TASKS.find(x=>x.run&&!x.done);taskId=taskId||(running&&running.id)||'';
+  const open=TASKS.filter(t=>!t.done&&!t.skipped).sort(byDue).slice(0,25);if(taskId&&TMAP[taskId]&&!open.some(t=>t.id===taskId))open.unshift(TMAP[taskId]);
   openModal(`<h2>Start a Pomodoro</h2><p class="small muted">Pick a rhythm. The focus screen opens with your desk; the laptop closes and the cat takes over during breaks.</p>
   ${presetPicker()}
   <div class="fg"><label class="f" style="grid-column:1/-1">Working on<select id="pT"><option value="">Nothing specific</option>${open.map(t=>`<option value="${esc(t.id)}"${t.id===taskId?' selected':''}>${esc(t.title)}${t.subject?' · '+esc(short(t.subject)):''}</option>`).join('')}</select></label></div>
+  ${running?`<p class="small" style="color:var(--acc2)">${esc(running.title)} is running (${fmtDur((Date.now()-running.run)/60000)}). Focus takes it over and keeps that time.</p>`:''}
   <p class="small dimt">Focus time is logged on the task and shows in Insights. Other reminders are muted while you focus.</p>
   <div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="pomogo">Start focus</button></div>`)}
 function pomoSettingsCard(){const p=ST.pomo||{};

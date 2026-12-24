@@ -1,6 +1,6 @@
 // Cadence offline cache. Only this app's own files are cached; requests to api.github.com
 // (your private data and files) are never touched by this worker.
-const V = '2026.12.24-1';
+const V = '2026.12.24-2';
 const C = 'cadence-' + V;
 const Q = '?v=' + V;
 const SHELL = ['./', 'index.html', 'css/app.css' + Q, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
