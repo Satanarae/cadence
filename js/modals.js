@@ -17,6 +17,13 @@ let MDOWN=false;$('#modal').addEventListener('pointerdown',e=>{MDOWN=e.target.id
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&MDOWN)tryClose();MDOWN=false});
 $('#sheet').addEventListener('animationend',()=>$('#sheet').classList.remove('shake'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)tryClose()});
+/* Enter = the window's main button (Save, Log it, Mark done…). In a multi-line note, Ctrl/Cmd+Enter does it instead;
+   a focused button or link keeps its own Enter. */
+$('#sheet').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.shiftKey||e.altKey||$('#modal').hidden)return;
+  const el=e.target,tag=el.tagName;if(tag==='BUTTON'||tag==='A'||el.isContentEditable)return;
+  if(tag==='TEXTAREA'&&!(e.ctrlKey||e.metaKey))return;
+  const btns=[...$('#sheet').querySelectorAll('.acts .btn.p')].filter(b=>!b.disabled&&b.offsetParent!==null);const b=btns[btns.length-1];if(!b)return;
+  e.preventDefault();if(el.blur&&tag!=='TEXTAREA')el.dispatchEvent(new Event('change',{bubbles:true}));b.click()});
 const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
 const chk=id=>!!document.getElementById(id)?.checked;
 let TT=null;

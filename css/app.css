@@ -308,7 +308,8 @@ body.fsopen{overflow:hidden}
 .b-meal.b-eaten{background:color-mix(in srgb,var(--acc) 14%,var(--s2));color:var(--ink)}
 #ate{border-color:var(--acc2);color:var(--acc2)}
 /* days off, projects, notes */
-.hol{display:block;font-size:10px;font-weight:600;color:var(--acc2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hol{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px;font-weight:600;line-height:1.25;color:var(--acc2);margin-top:2px;overflow:hidden;overflow-wrap:anywhere;hyphens:auto}
+.hol.par{display:block}
 .col.off{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--acc) 6%,transparent) 0 8px,transparent 8px 16px)}
 .mt-note{background:color-mix(in srgb,var(--acc2) 18%,var(--s3));color:var(--ink)}
 .nrow{width:100%;text-align:left;cursor:pointer}
