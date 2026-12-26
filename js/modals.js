@@ -12,7 +12,9 @@ function shake(msg){const s=$('#sheet');s.classList.remove('shake');void s.offse
 function tryClose(){if(MLOCK){shake('Finish setup first. You can change everything later.');return}if(MSNAP!=null&&formSnap()!==MSNAP){shake();return}closeModal()}
 function openModal(html,wide){const s=$('#sheet');s.className='sheet'+(wide?' wide':'');s.innerHTML=html;$('#modal').hidden=false;MSNAP=formSnap();setTimeout(()=>{const x=s.querySelector('[autofocus]');x&&x.focus()},40)}
 function closeModal(){if(MLOCK)return;$('#modal').hidden=true;$('#sheet').innerHTML='';if(!UI.scrolled&&UI.tab==='calendar')render();setTimeout(maybePrompt,50)}
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')tryClose()});
+// Only a click that starts AND ends on the backdrop counts: selecting text and letting go outside the window doesn't close it.
+let MDOWN=false;$('#modal').addEventListener('pointerdown',e=>{MDOWN=e.target.id==='modal'});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&MDOWN)tryClose();MDOWN=false});
 $('#sheet').addEventListener('animationend',()=>$('#sheet').classList.remove('shake'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)tryClose()});
 const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
@@ -110,7 +112,7 @@ function gapModal(k,s){const d=parseD(k),F=dayFixed(d),g=(F.gaps||[]).find(x=>x.
 function weeklyModal(){const m=monday(new Date());let rows='';
   for(let i=0;i<7;i++){const d=addD(m,i),k=dkey(d),cl=classesOn(d,true),ev=eventsOn(d);if(!cl.length)continue;
     rows+=`<div class="grp"><span>${DAYL[i]} ${d.getDate()} ${MON[d.getMonth()]}</span></div>`+cl.map(c=>`<label class="chk"><input type="checkbox" data-x="${c.id}" data-k="${k}"${live(xid(c.id,k))?'':' checked'}><span>${esc(c.subject)} <span class="small muted">· ${TYPES[c.type]} ${esc(c.start)}</span></span><span class="small dimt">${esc(c.room||'')}</span></label>`).join('')}
-  openModal(`<h2>Any changes this week?</h2><p class="muted small">Week ${weekNo(m)} (${parity(m)}). Untick classes that are cancelled. Add new deadlines or events if something came up.</p><div class="lst">${rows||'<p class="empty">No classes this week.</p>'}${resultsHtml()}</div>
+  openModal(`<h2>Any changes this week?</h2><p class="muted small">Week ${weekNo(m)} (${weekLabel(m)}). Untick classes that are cancelled. Add new deadlines or events if something came up.</p><div class="lst">${rows||'<p class="empty">No classes this week.</p>'}${resultsHtml()}</div>
   <div class="acts"><button class="btn" data-act="newtask">+ Deadline</button><button class="btn" data-act="addevent">+ Event</button><span class="sp"></span><button class="btn p" data-act="weekok">Done</button></div>`,true)}
 function monthlyModal(){const n=items('class').length;
   openModal(`<h2>New month: ${MONL[new Date().getMonth()]}</h2><p class="muted">Is your plan still right? You have ${n} weekly class slot${n===1?'':'s'}. Semester runs ${esc(ST.semStart)} → ${esc(ST.semEnd)}.</p><p class="small muted">Review the timetable, add breaks and holidays, add new subject requirements (exams, projects) and check the dates.</p>

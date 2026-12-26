@@ -118,3 +118,10 @@ function route(){const h=location.hash.slice(1);UI.tab=TABS.some(t=>t[0]===h)?h:
 window.addEventListener('hashchange',route);
 let RZ=null;window.addEventListener('resize',()=>{clearTimeout(RZ);RZ=setTimeout(()=>{if(UI.tab==='calendar')render()},120)});
 setInterval(()=>{if(document.visibilityState!=='visible')return;if(UI.tab==='calendar'&&$('#modal').hidden)refresh();else renderTop();if(ST.lastWeek!==curWeek()||ST.lastMonth!==curMonth())maybePrompt()},60000);
+
+/* Odd/even overrides (card on the Timetable page) */
+Object.assign(ACT,{
+  dpar:b=>{const d=parseD(b.dataset.k),id=dparId(d);if(live(id))del(id);else put(id,{kind:'dpar',date:b.dataset.k,p:weekParity(d)==='odd'?'even':'odd'})},
+  dparw:b=>{const m=parseD(b.dataset.k),ds=[0,1,2,3,4,5,6].map(i=>addD(m,i)),own=ds.filter(d=>live(dparId(d)));QUIET=true;
+    if(own.length)own.forEach(d=>del(dparId(d)));else ds.forEach(d=>inSem(d)&&put(dparId(d),{kind:'dpar',date:dkey(d),p:weekParity(d)==='odd'?'even':'odd'}));QUIET=false;refresh()}
+});

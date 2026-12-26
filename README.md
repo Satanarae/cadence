@@ -66,7 +66,7 @@ subjects/
 Subject files are created automatically the first time you add something to a subject. Each has a `readable` section, a plain list of materials and grades you can skim on GitHub, plus the `items` the app syncs. Add and remove things in the app, not on GitHub, so the two stay in step.
 
 ## How it works
-- **Monthly plan:** your weekly timetable with odd/even weeks (parzyste/nieparzyste), semester dates and breaks. You're asked to review it at the start of each month, with a "weekly check" every Monday for cancellations and new deadlines.
+- **Monthly plan:** your weekly timetable with odd/even weeks (parzyste/nieparzyste), semester dates and breaks. Under **Odd and even weeks** you can switch single days or whole weeks to the other parity when the university calendar says so (e.g. Monday odd, Thursday even); the calendar then shows those days' classes. You're asked to review it at the start of each month, with a "weekly check" every Monday for cancellations and new deadlines.
 - **Subjects:** requirements per subject, e.g. a lab report due before the next lab. Each one becomes a task with a deadline automatically.
 - **Scheduler:** places study blocks into free time using earliest deadline first. It respects your daily study cap, block length and breaks, and keeps sleep, getting ready, meals, wind-down and commute fixed. It adds an extra trip home when a gap between classes is long enough.
 - **Per-subject predictions:** time estimates for coursework are learned separately per requirement and per subject, so a slow subject never inflates the others. Each subject page shows your estimate, the current prediction, your real average and recent sessions.

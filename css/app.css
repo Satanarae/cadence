@@ -319,3 +319,14 @@ body.fsopen{overflow:hidden}
 .pres-line{display:flex;align-items:center;gap:7px;margin:-2px 0 10px}
 .pres-line i{width:7px;height:7px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc2) 25%,transparent)}
 .hc.wsp{background:color-mix(in srgb,var(--acc2) var(--a),var(--s2))}
+.pgrid{display:grid;gap:4px;max-height:420px;overflow:auto;margin-top:10px}
+.prow{display:grid;grid-template-columns:minmax(96px,1.3fr) repeat(6,minmax(44px,1fr)) auto;gap:4px;align-items:center;padding:3px 4px;border-radius:8px}
+.prow.cur{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.pw{display:flex;flex-direction:column;line-height:1.2}
+.pc{border:1px solid var(--ln);background:var(--s2);color:var(--mut);border-radius:8px;padding:4px 2px;font:inherit;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.pc span{font-size:10px;color:var(--dim)}
+.pc.odd{color:var(--ink)}
+.pc.ov{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--s2));color:var(--ink)}
+.pc.dim{opacity:.45}.pc:disabled{cursor:default;opacity:.25}
+.hol.par{background:color-mix(in srgb,var(--acc) 25%,transparent);color:var(--ink)}
+@media(max-width:700px){.prow{grid-template-columns:72px repeat(6,1fr);}.prow .btn{grid-column:1/-1;justify-self:end}}

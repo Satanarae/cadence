@@ -31,7 +31,11 @@ function isOff(d){const k=dkey(d);return items('brk').find(b=>b.off&&k>=b.from&&
 function inBreak(d){const k=dkey(d);return items('brk').find(b=>k>=b.from&&k<=b.to)}
 function inSem(d){return d>=parseD(ST.semStart)&&d<=parseD(ST.semEnd)}
 function weekNo(d){return Math.round((monday(d)-monday(parseD(ST.semStart)))/864e5/7)+1}
-function parity(d){const w=weekNo(d);return ((((w%2)+2)%2)===1)===!!ST.firstOdd?'odd':'even'}
+function weekParity(d){const w=weekNo(d);return ((((w%2)+2)%2)===1)===!!ST.firstOdd?'odd':'even'}
+/* Single days can follow the other parity (e.g. the university calendar says Monday odd, Thursday even in week 15). */
+const dparId=d=>'dp_'+dkey(d).replace(/-/g,'');
+function parity(d){const o=live(dparId(d));return o&&o.p?o.p:weekParity(d)}
+function weekLabel(d){const m=monday(d),ps=new Set([0,1,2,3,4].map(i=>parity(addD(m,i))));return ps.size>1?'mixed':[...ps][0]}
 const xid=(id,k)=>'x_'+id+'_'+k.replace(/-/g,'');
 function classesOn(d,all){const k=dkey(d),ck=k+(all?'a':'');if(OC.has(ck))return OC.get(ck);
   let r=[];if(inSem(d)&&!inBreak(d)){const w=dow(d),p=parity(d);r=items('class').filter(c=>+c.day===w&&(c.parity==='all'||c.parity===p)&&(all||!live(xid(c.id,k))))}
