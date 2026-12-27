@@ -331,3 +331,6 @@ body.fsopen{overflow:hidden}
 .pc.dim{opacity:.45}.pc:disabled{cursor:default;opacity:.25}
 .hol.par{background:color-mix(in srgb,var(--acc) 25%,transparent);color:var(--ink)}
 @media(max-width:700px){.prow{grid-template-columns:72px repeat(6,1fr);}.prow .btn{grid-column:1/-1;justify-self:end}}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.grp.tg{font-size:13px;color:var(--ink);border-bottom:1px solid var(--ln);padding-bottom:6px}
+.grp.tg>span:last-child{font-weight:500;color:var(--mute)}

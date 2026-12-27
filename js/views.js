@@ -147,10 +147,19 @@ VIEWS.tasks=()=>{
   if(f==='open')l=l.filter(t=>!t.done);else if(f==='done')l=l.filter(t=>t.done);else if(f==='personal')l=l.filter(t=>t.cat==='personal'&&!t.done);else if(f==='academic')l=l.filter(t=>t.cat==='academic'&&!t.done);
   l.sort(f==='done'?(a,b)=>b.doneAt.localeCompare(a.doneAt):byDue);
   const over=l.filter(t=>!t.done&&t.due&&t.due<now),rest=l.filter(t=>!over.includes(t));
+  const bySubj=(lsGet('cadence.tsort')||'due')==='subject',grid=h=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;align-items:start">${h}</div>`;
+  let body;
+  if(bySubj&&l.length){ // one group per subject (projects and personal last), overdue first inside each, then by due date
+    const G=new Map();for(const t of [...over,...rest]){const k=t.subject||'';if(!G.has(k))G.set(k,[]);G.get(k).push(t)}
+    const rank=k=>!k?2:isProj(k)?1:0,keys=[...G.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+    body=keys.map(k=>{const ts=G.get(k),open=ts.filter(t=>!t.done),left=open.reduce((a,t)=>a+t.left,0),od=open.filter(t=>t.due&&t.due<now).length;
+      return`<div class="grp tg"><span>${esc(k||'Personal')}${isProj(k)?' <span class="small dimt">· project</span>':''}</span><span>${ts.length} task${ts.length===1?'':'s'}${f!=='done'&&left?' · '+fmtDur(left)+' left':''}${od?` · <b style="color:var(--due)">${od} overdue</b>`:''}</span></div>${grid(ts.map(taskCard).join(''))}`}).join('')}
+  else body=grid(over.map(taskCard).join('')+rest.map(taskCard).join('')||'<div class="empty">Nothing here.</div>');
   return`<div class="pg"><div class="ph"><div><h1>Tasks</h1><p class="muted small">Coursework appears from your subject requirements. Add your own: personal tasks get scheduled around classes, meals and sleep too.</p></div><div class="acts" style="margin:0"><button class="btn" data-act="addevent">+ Fixed event</button><button class="btn" data-act="addrtn">+ Daily routine</button><button class="btn p" data-act="newtask">+ Task</button></div></div>
   ${routinesCard()}
-  <div class="seg">${[['open','Open'],['academic','Academic'],['personal','Personal'],['done','Done']].map(([k,n])=>`<button data-act="tfilter" data-f="${k}" class="${f===k?'on':''}">${n}</button>`).join('')}</div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;align-items:start">${over.map(taskCard).join('')}${rest.map(taskCard).join('')||'<div class="empty">Nothing here.</div>'}</div></div>`};
+  <div class="tbar"><div class="seg">${[['open','Open'],['academic','Academic'],['personal','Personal'],['done','Done']].map(([k,n])=>`<button data-act="tfilter" data-f="${k}" class="${f===k?'on':''}">${n}</button>`).join('')}</div>
+  <div class="seg"><span class="small muted" style="align-self:center;padding:0 6px">Sort</span>${[['due','By due date'],['subject','By subject']].map(([k,n])=>`<button data-act="tsort" data-s="${k}" class="${(bySubj?'subject':'due')===k?'on':''}">${n}</button>`).join('')}</div></div>
+  ${body}</div>`};
 VIEWS.prefs=()=>{
   const lf=L().f||{},keys=Object.keys(lf).sort((a,b)=>lf[b].n-lf[a].n);
   const f=(id,label,type='number',extra='')=>`<label class="f">${label}<input type="${type}" data-set="${id}" value="${esc(ST[id])}" ${extra}></label>`;

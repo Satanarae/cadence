@@ -22,6 +22,7 @@ const ACT={
   goday:b=>{UI.anchor=parseD(b.dataset.k);UI.view='day';if(UI.tab!=='calendar')navTo('calendar');else render()},
   filter:b=>{UI.filter=b.dataset.f;render()},
   tfilter:b=>{UI.tfilter=b.dataset.f;render()},
+  tsort:b=>{lsSet('cadence.tsort',b.dataset.s);render()},
   newtask:b=>taskModal(null,b.dataset.s),
   task:b=>taskModal(b.dataset.id),
   blk:b=>blockModal(b.dataset.k,+b.dataset.i),
