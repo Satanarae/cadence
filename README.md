@@ -45,6 +45,7 @@ All devices sync automatically: on open, every 90 s while open, and about 2 s af
 | `js/geo.js` | Optional GPS commute timing |
 | `js/actions.js` | Buttons, timers, routing |
 | `js/subjects.js` | Subject pages: predictions, tests & grades by part, materials (files, links) |
+| `js/rewards.js` | Progress page: streaks, freezes, XP, quests, achievements, unlocks, you vs past you |
 | `js/insights.js` | Work history and the Insights page (work vs time in the workspace) |
 | `js/presence.js` | Entered / left the workspace, visit history |
 | `js/pace.js` | Subject pace, "Caught up to date" and weekly keep-up sessions |
@@ -67,6 +68,7 @@ Subject files are created automatically the first time you add something to a su
 
 ## How it works
 - **Tasks page:** filter Open / Academic / Personal / Done and sort **By due date** or **By subject** (one group per subject with tasks, time left and overdue count; projects and personal last). The choice is remembered on each device.
+- **Progress (rewards):** set a daily goal (tracked minutes). Hitting it keeps your streak; days off don't count against you. **Streak freezes** cover one missed day automatically: you earn one every 7 days of streak and can buy more with XP (hold up to 2). **XP and levels** come from every tracked minute, finished tasks, goal days and three **daily quests**. **Achievements** unlock focus-screen scenes (Sunrise, Rainy window at a 30-day streak, Snowfall, Library, Aurora), themes (Forest, Ember, Aurora), accent colours and cat cosmetics (string lights, bow tie, scarf). **You vs past you** races this week against last week, your best week and your average at the same point in the week, with a top-weeks table and personal records. It's all worked out from your recorded work, so every device agrees.
 - **Keyboard:** Enter presses a window's main button (Save, Log it, Mark done…); in a multi-line note use Ctrl/Cmd+Enter. Esc or a click outside closes it, and it shakes instead if you have unsaved changes.
 - **Monthly plan:** your weekly timetable with odd/even weeks (parzyste/nieparzyste), semester dates and breaks. Under **Odd and even weeks** you can switch single days or whole weeks to the other parity when the university calendar says so (e.g. Monday odd, Thursday even); the calendar then shows those days' classes. You're asked to review it at the start of each month, with a "weekly check" every Monday for cancellations and new deadlines.
 - **Subjects:** requirements per subject, e.g. a lab report due before the next lab. Each one becomes a task with a deadline automatically.

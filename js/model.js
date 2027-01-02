@@ -186,12 +186,13 @@ function allocate(){
   PLAN=new Map(days.map(x=>[x.k,x]));
 }
 function refresh(){
-  ST={...DEF,...(live('settings')||{})};FC.clear();OC.clear();PROJS=new Set(items('proj').map(p=>p.name));WSC=null;migrateWork();
+  ST={...DEF,...(live('settings')||{})};FC.clear();OC.clear();PROJS=new Set(items('proj').map(p=>p.name));WSC=null;RWC=null;migrateWork();
   TASKS=collect();TMAP={};DUE={};
   for(const t of TASKS){TMAP[t.id]=t;if(t.due&&!t.hideDue){const k=dkey(t.due);(DUE[k]=DUE[k]||[]).push(t)}}
   for(const g of items('grade')){if(!g.date)continue;const due=dueAt(g.date,g.time||'09:00'),k=g.date;
     (DUE[k]=DUE[k]||[]).push({id:'g:'+g.id,test:true,title:(GTYPES[g.type]||'Test')+': '+g.title,subject:g.subject,due,done:g.score!==''&&g.score!=null})}
   for(const k in DUE)DUE[k].sort((a,b)=>a.due-b.due);
   allocate();applyTheme();render();geoStart();
+  clearTimeout(refresh.rw);refresh.rw=setTimeout(()=>{try{rwCheck()}catch(e){console.warn(e)}},600);
 }
 const dueOn=k=>(DUE[k]||[]).filter(t=>!t.skipped);
